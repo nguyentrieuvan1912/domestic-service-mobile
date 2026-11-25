@@ -2,7 +2,7 @@ import { Platform } from 'react-native';
 
 // EXPO_PUBLIC_* values are public. Use the host LAN address on a real phone.
 export const API_BASE_URL = ((Platform.OS === 'web' ? process.env.EXPO_PUBLIC_WEB_API_BASE_URL : '')
-  || process.env.EXPO_PUBLIC_API_BASE_URL || (Platform.OS === 'web' ? 'http://localhost:8080' : '')).replace(/\/$/, '');
+  || process.env.EXPO_PUBLIC_API_BASE_URL || 'http://localhost:8080').replace(/\/$/, '');
 export const catalogMoney = (value: number) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(value);
 export const catalogUnit = (unit: string) => ({ PACKAGE: 'gói', HOUR: 'giờ', SESSION: 'buổi', ITEM: 'đơn vị' }[unit] || unit);
 
