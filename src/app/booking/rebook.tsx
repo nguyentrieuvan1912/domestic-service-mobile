@@ -168,8 +168,13 @@ function RebookContent({ source, detail, replaceStaff }: { source: ConnectedBook
     try {
       const raw = await form.submit();
       const saved = bookingView(raw);
-      void CustomerBookings.load().catch(() => {});
       const params = { id: saved.id };
+      if (bookingRequiresPayment(saved.status) && saved.paymentMethod === 'BANK_TRANSFER_QR') {
+        router.replace({ pathname: '/booking/payment', params: { ...params, method: 'BANK_TRANSFER_QR' } });
+        void CustomerBookings.load().catch(() => {});
+        return;
+      }
+      void CustomerBookings.load().catch(() => {});
       const nextRoute = () => {
         if (bookingRequiresPayment(saved.status)) router.replace({ pathname: '/booking/payment', params });
         else if (saved.mode === 'MODE_A') router.replace({ pathname: '/booking/waiting', params });

@@ -6,6 +6,8 @@ export const API_BASE_URL = ((Platform.OS === 'web' ? process.env.EXPO_PUBLIC_WE
 export const catalogMoney = (value: number) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(value);
 export const catalogUnit = (unit: string) => ({ PACKAGE: 'gói', HOUR: 'giờ', SESSION: 'buổi', ITEM: 'đơn vị' }[unit] || unit);
 
+export class TransientCatalogError extends Error {}
+
 export async function catalogGet<T>(path: string, signal: AbortSignal): Promise<T> {
   if (!API_BASE_URL) throw new Error('Kết nối dịch vụ chưa được thiết lập. Vui lòng liên hệ hỗ trợ.');
   const controller = new AbortController();
@@ -20,16 +22,21 @@ export async function catalogGet<T>(path: string, signal: AbortSignal): Promise<
     } catch (error) {
       if (signal.aborted) throw error;
       // Native fetch can reject with Error (including a Java exception), not only TypeError.
-      throw new Error('Chưa kết nối được hệ thống dịch vụ. Vui lòng thử lại sau.');
+      throw new TransientCatalogError('Chưa kết nối được hệ thống dịch vụ. Vui lòng thử lại sau.');
     }
     if (!response.ok) {
       if (response.status === 404) throw new Error('Không tìm thấy dịch vụ hoặc dịch vụ đã ngừng hoạt động.');
       if (response.status === 400) throw new Error('Thông tin tìm kiếm hoặc ID dịch vụ không hợp lệ.');
+      if ([502, 503, 504].includes(response.status)) {
+        throw new TransientCatalogError('Chưa tải được dịch vụ. Vui lòng thử lại sau.');
+      }
       throw new Error('Chưa tải được dịch vụ. Vui lòng thử lại sau.');
     }
     return await response.json() as T;
   } catch (error) {
-    if (controller.signal.aborted && !signal.aborted) throw new Error('Tải dịch vụ quá lâu. Vui lòng thử lại.');
+    if (controller.signal.aborted && !signal.aborted) {
+      throw new TransientCatalogError('Tải dịch vụ quá lâu. Vui lòng thử lại.');
+    }
     throw error;
   } finally {
     clearTimeout(timeout);

@@ -1,21 +1,23 @@
-import { useEffect, useState } from 'react';
-import { AppState, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { AppState, Keyboard, Platform } from 'react-native';
 import { isRunningInExpoGo, requireOptionalNativeModule } from 'expo';
 import Constants from 'expo-constants';
 import { usePathname, useRouter } from 'expo-router';
 import { useAuth } from '@/context/AuthContext';
 import { operationRequest, operationSession } from '@/api/operations';
-import { callAction, type BookingCall } from '@/api/bookingCalls';
+import { supportsNativeCalls, type IncomingBookingCall } from '@/api/bookingCalls';
 import { NotificationRepository } from '@/data/connectedNotifications';
 
-// Native imports stay deferred: existing Expo Go sessions can still use bookings and chat.
 export function BookingCommunicationBridge() {
-  const { currentUser } = useAuth(), router = useRouter(), path = usePathname();
-  const [incoming, setIncoming] = useState<BookingCall | null>(null), [error, setError] = useState(''), [busy, setBusy] = useState(false);
+  const { currentUser } = useAuth();
+  const router = useRouter();
+  const path = usePathname();
+  const currentPath = useRef(path);
   const [tappedNotificationId, setTappedNotificationId] = useState<string | null>(null);
   const userId = currentUser?.id;
   const role = currentUser?.role;
   const onAuthScreen = path.startsWith('/auth/');
+  useEffect(() => { currentPath.current = path; }, [path]);
 
   useEffect(() => {
     if (onAuthScreen || !tappedNotificationId || !userId || (role !== 'STAFF' && role !== 'CUSTOMER')) return;
@@ -35,54 +37,103 @@ export function BookingCommunicationBridge() {
   }, [onAuthScreen, tappedNotificationId, userId, role, router]);
 
   useEffect(() => {
-    let alive = true, reading = false; const abort = new AbortController(), owner = operationSession()?.token;
+    if (!userId || (role !== 'STAFF' && role !== 'CUSTOMER')) return;
+    const abort = new AbortController();
+    const owner = operationSession()?.token;
+    const canCall = supportsNativeCalls();
+    let reading = false;
+    let openedCallId: number | undefined;
+    const ownsSession = () => !abort.signal.aborted && owner === operationSession()?.token;
+    const canOpen = () => AppState.currentState === 'active' &&
+      !currentPath.current.startsWith('/call/') && !currentPath.current.startsWith('/auth/');
     const poll = async () => {
-      if (reading || AppState.currentState !== 'active') return; reading = true;
-      try { const rows = await operationRequest<BookingCall[]>('booking', '/calls/incoming', 'GET', undefined, abort.signal); if (alive) setIncoming(rows[0] || null); }
-      catch { /* The notification inbox remains usable during a transient call poll outage. */ }
-      finally { reading = false; }
+      if (!canCall || reading || !canOpen()) return;
+      reading = true;
+      try {
+        const [call] = await operationRequest<IncomingBookingCall[]>('booking', '/calls/incoming', 'GET', undefined, abort.signal);
+        if (ownsSession() && canOpen() && call?.status === 'RINGING' && openedCallId !== call.id) {
+          openedCallId = call.id;
+          Keyboard.dismiss();
+          router.navigate({ pathname: '/call/[id]', params: { id: String(call.id) } });
+        }
+      } catch {
+        // A transient failure is retried on the next poll.
+      } finally {
+        reading = false;
+      }
     };
-    const captureTap = (data: Record<string, unknown>) => {
-      if (!alive || owner !== operationSession()?.token) return;
-      const id = String(data.notificationId ?? '');
-      if (/^\d+$/.test(id)) setTappedNotificationId(id);
-    };
-    let remove: (() => void) | undefined, registered = false, registering = false;
+
+    let remove: (() => void) | undefined;
+    let registered = false;
+    let registering = false;
     const register = async () => {
       if (registered || registering || Platform.OS === 'web' || isRunningInExpoGo()) return;
       // Importing notifications without its native dependency can trigger a fatal Metro error.
       if (!requireOptionalNativeModule('ExpoApplication')) return;
       registering = true;
       try {
-      const notifications: typeof import('expo-notifications') = require('expo-notifications');
-      if (!alive) return; remove?.();
-      notifications.setNotificationHandler({ handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }) });
-      if (Platform.OS === 'android') {
-        // Leaving sound unspecified uses Android's default notification tone.
-        await notifications.setNotificationChannelAsync('booking-reminders', { name: 'Nhắc ca làm việc', importance: notifications.AndroidImportance.HIGH });
-        await notifications.setNotificationChannelAsync('booking-calls', { name: 'Cuộc gọi đơn hàng', importance: notifications.AndroidImportance.MAX });
+        const notifications: typeof import('expo-notifications') = require('expo-notifications');
+        const isCall = (data: Record<string, unknown>) => /^\d+$/.test(String(data.callId ?? ''));
+        const captureTap = (data: Record<string, unknown>) => {
+          if (!ownsSession()) return;
+          if (canCall && isCall(data)) {
+            void poll();
+            return;
+          }
+          const id = String(data.notificationId ?? '');
+          if (/^\d+$/.test(id)) setTappedNotificationId(id);
+        };
+        notifications.setNotificationHandler({ handleNotification: async notification => {
+          const show = !(ownsSession() && canCall && AppState.currentState === 'active' &&
+            isCall(notification.request.content.data || {}));
+          return { shouldShowBanner: show, shouldShowList: show, shouldPlaySound: show, shouldSetBadge: false };
+        } });
+        if (Platform.OS === 'android') {
+          await notifications.setNotificationChannelAsync('booking-reminders', { name: 'Nhắc ca làm việc', importance: notifications.AndroidImportance.HIGH });
+          await notifications.setNotificationChannelAsync('booking-calls', { name: 'Cuộc gọi đơn hàng', importance: notifications.AndroidImportance.MAX });
+        }
+        if (!ownsSession()) return;
+        remove?.();
+        const responseListener = notifications.addNotificationResponseReceivedListener(response => {
+          captureTap(response.notification.request.content.data || {});
+          void notifications.clearLastNotificationResponseAsync().catch(() => {});
+        });
+        const receiveListener = notifications.addNotificationReceivedListener(notification => {
+          if (isCall(notification.request.content.data || {})) void poll();
+        });
+        remove = () => { responseListener.remove(); receiveListener.remove(); };
+        const response = await notifications.getLastNotificationResponseAsync();
+        if (response && ownsSession()) {
+          captureTap(response.notification.request.content.data || {});
+          await notifications.clearLastNotificationResponseAsync();
+        }
+        const projectId = Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
+        if (!projectId || !ownsSession()) return;
+        let permission = await notifications.getPermissionsAsync();
+        if (!permission.granted && ownsSession()) permission = await notifications.requestPermissionsAsync();
+        if (!permission.granted || !ownsSession()) return;
+        const token = (await notifications.getExpoPushTokenAsync({ projectId })).data;
+        if (ownsSession()) {
+          await operationRequest('identity', '/push/devices', 'POST', { token, platform: Platform.OS }, abort.signal);
+          registered = true;
+        }
+      } finally {
+        registering = false;
       }
-      const sub = notifications.addNotificationResponseReceivedListener(response => {
-        captureTap(response.notification.request.content.data || {});
-        void notifications.clearLastNotificationResponseAsync().catch(() => {});
-      });
-      remove = () => sub.remove();
-      const response = await notifications.getLastNotificationResponseAsync();
-      if (response && alive) { captureTap(response.notification.request.content.data || {}); await notifications.clearLastNotificationResponseAsync(); }
-      const projectId = Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
-      if (!projectId) return;
-      let permission = await notifications.getPermissionsAsync();
-      if (!permission.granted) permission = await notifications.requestPermissionsAsync();
-      if (!permission.granted || !alive) return;
-      const token = (await notifications.getExpoPushTokenAsync({ projectId })).data;
-      if (alive && owner === operationSession()?.token) { await operationRequest('identity', '/push/devices', 'POST', { token, platform: Platform.OS }); registered = true; }
-      } finally { registering = false; }
     };
-    void poll(); void register().catch(() => { /* Registration retries on the next foreground entry. */ });
-    const timer = setInterval(poll, 5000), subscription = AppState.addEventListener('change', state => { if (state === 'active') { void poll(); if (!registered) void register().catch(() => {}); } });
-    return () => { alive = false; abort.abort(); clearInterval(timer); subscription.remove(); remove?.(); };
-  }, [userId, role]);
-  if (!incoming || path.startsWith('/call/')) return null;
-  return <View style={s.banner}><Text style={s.title}>☎ Cuộc gọi về đơn #{incoming.bookingId}</Text><Text style={s.note}>Khách hàng / nhân viên của đơn đang gọi cho bạn.</Text>{!!error && <Text style={s.error}>{error}</Text>}<View style={s.row}><Pressable disabled={busy} style={s.accept} onPress={() => router.push({ pathname: '/call/[id]', params: { id: String(incoming.id) } })}><Text style={s.white}>Mở cuộc gọi</Text></Pressable><Pressable disabled={busy} style={s.decline} onPress={async () => { setBusy(true); try { await callAction(String(incoming.id), 'DECLINE'); setIncoming(null); setError(''); } catch (cause) { setError(cause instanceof Error ? cause.message : 'Chưa từ chối được.'); } finally { setBusy(false); } }}><Text style={s.error}>Từ chối</Text></Pressable></View></View>;
+    const foreground = () => {
+      void poll();
+      void register().catch(() => { /* Retry registration on foreground entry. */ });
+    };
+    foreground();
+    const timer = canCall ? setInterval(poll, 2500) : undefined;
+    const subscription = AppState.addEventListener('change', state => { if (state === 'active') foreground(); });
+    return () => {
+      abort.abort();
+      clearInterval(timer);
+      subscription.remove();
+      remove?.();
+    };
+  }, [userId, role, router]);
+  return null;
 }
-const s = StyleSheet.create({ banner: { position: 'absolute', top: 55, left: 12, right: 12, padding: 16, borderRadius: 16, borderWidth: 2, borderColor: '#00A675', backgroundColor: '#ECFDF5', gap: 8, elevation: 12 }, title: { fontWeight: '800', fontSize: 16, color: '#065F46' }, note: { color: '#475569', fontSize: 13 }, row: { flexDirection: 'row', gap: 12 }, accept: { minHeight: 44, backgroundColor: '#00875F', borderRadius: 10, padding: 12 }, decline: { minHeight: 44, borderWidth: 1, borderColor: '#FCA5A5', borderRadius: 10, padding: 12 }, white: { color: '#fff', fontWeight: '700' }, error: { color: '#B91C1C' } });

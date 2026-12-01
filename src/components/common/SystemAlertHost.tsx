@@ -628,7 +628,7 @@ const styles = StyleSheet.create({
   },
   footer: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'stretch',
     justifyContent: 'flex-end',
     gap: 8,
     paddingHorizontal: 16,
@@ -651,11 +651,12 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     fontWeight: '600',
     color: '#475569',
+    textAlign: 'center',
   },
   primaryButton: {
     flex: 1,
     minHeight: 40,
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     paddingVertical: 9,
     borderRadius: 8,
     backgroundColor: BrandColors.primary,
@@ -669,6 +670,7 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     fontWeight: '700',
     color: '#FFFFFF',
+    textAlign: 'center',
   },
   pressed: {
     opacity: 0.8,

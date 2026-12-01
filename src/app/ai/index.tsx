@@ -425,10 +425,9 @@ export default function AIAssistantScreen() {
             <Text accessibilityLiveRegion="polite" style={styles.voiceStatus}>
               {voice.phase === 'recording' ? voice.level >= 0.1 ? 'Đang nhận âm thanh' : 'Đang nghe · chưa nhận tiếng nói'
                 : voice.phase === 'transcribing' ? 'Đang chuyển lời nói thành chữ…'
-                : voice.phase === 'refining' ? 'Đang kiểm tra câu chữ…'
                 : voice.busy ? 'Đang xử lý bản thu âm…' : voice.notice}
             </Text>
-            {(voice.phase === 'recording' || voice.phase === 'transcribing' || voice.phase === 'refining') && (
+            {(voice.phase === 'recording' || voice.phase === 'transcribing') && (
               <Pressable accessibilityRole="button" onPress={() => { void voice.cancelRecording(); }}>
                 <Text style={styles.voiceCancel}>Hủy</Text>
               </Pressable>

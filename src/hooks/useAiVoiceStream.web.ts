@@ -47,7 +47,7 @@ export function useAiVoiceStream(onBuffer: (buffer: AudioStreamBuffer) => void) 
         const { context } = capture;
         const moduleUrl = URL.createObjectURL(new Blob([PROCESSOR], { type: 'application/javascript' }));
         try {
-          const mic = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1 } });
+          const mic = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
           if (active !== capture) { mic.getTracks().forEach(track => track.stop()); return; }
           capture.mic = mic;
           await context.audioWorklet.addModule(moduleUrl);

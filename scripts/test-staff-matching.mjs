@@ -22,7 +22,7 @@ Module._load = function(specifier, parent, isMain) {
 const { StaffService: service } = require('../src/data/staffService.ts');
 Module._load = originalLoad;
 const { StaffMatchingRepository: repo, MATCHING_DEMO_CONFIG: demo } = require('../src/data/staffMatchingRepository.ts');
-const { evaluateOpportunity, selectMatchingItems, matchingEmptyKind, normalizeSearch } = require('../src/data/staffMatchingRules.ts');
+const { evaluateOpportunity, selectMatchingItems, matchingEmptyKind, normalizeSearch, STAFF_MATCHING_POLICY } = require('../src/data/staffMatchingRules.ts');
 const { mockStaffCapabilities, mockCapabilityRestrictions } = require('../src/data/staffCapabilities.ts');
 const { mockUsers } = require('../src/data/users.ts');
 const { mockStaffs } = require('../src/data/staffs.ts');
@@ -81,7 +81,10 @@ for (const { opportunity } of initial.items) {
   assert.equal(opportunity.distance, undefined, 'No verified coordinates/source means no distance, zero or ETA');
 }
 const allowed = selectMatchingItems(initial, filter);
-assert.deepEqual(service.getOpenShifts(hoa.staffId).map(job => job.id), allowed.map(item => item.opportunity.id), 'Legacy facade uses the same owned eligibility as homepage/jobs');
+const recommended = selectMatchingItems(initial, { ...filter, sort: STAFF_MATCHING_POLICY.defaultSort });
+assert.deepEqual(recommended.map(item => item.opportunity.id),
+  initial.items.filter(item => item.eligibility.allowed).map(item => item.opportunity.id), 'Recommended mode preserves the API order');
+assert.deepEqual(service.getOpenShifts(hoa.staffId).map(job => job.id), recommended.map(item => item.opportunity.id), 'Legacy facade uses the same default order as homepage/jobs');
 assert.deepEqual(service.getOpenShifts('unknown'), []);
 assert.deepEqual(allowed.map(item => item.opportunity.id), ['open-101', 'open-buffer-2', 'open-104', 'open-105', 'open-team']);
 assert.equal(allowed.slice(0, 3).length, 3);

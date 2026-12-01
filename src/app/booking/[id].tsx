@@ -3,6 +3,8 @@ import { needsStaffResponse } from '@/utils/staff-response';
 import { bookingTravelStatus } from '@/utils/booking-travel-status';
 import { remoteImageSource } from '@/utils/image-source';
 import { BookingChatLink } from '@/components/common/BookingChatLink';
+import { BookingCallButton } from '@/components/common/BookingCallButton';
+import { canCallBooking } from '@/api/bookingCalls';
 import React, { useState } from 'react';
 import {
   View,
@@ -190,10 +192,9 @@ function BookingDetailContent({ initial, staff, invoice, invoiceLoading, invoice
             </View>
 
             <View style={styles.staffContactRow}>
-              <Pressable style={[styles.contactBtn, { opacity: 0.55 }]} disabled
-                accessibilityLabel="Gọi thoại qua nền tảng chưa được hỗ trợ" accessibilityState={{ disabled: true }}>
-                <Text style={styles.contactBtnText}>Gọi chưa hỗ trợ</Text>
-              </Pressable>
+              <BookingCallButton bookingId={booking.id} staffId={staff.id}
+                disabled={!canCallBooking(booking.status) || !booking.assignments.some(item => item.staffId === staff.id && item.status === 'ACCEPTED')}
+                style={[styles.contactBtn, styles.contactBtnCall]} textStyle={styles.contactBtnCallText} />
               <BookingChatLink bookingId={booking.id} staffId={staff?.id}
                 style={[styles.contactBtn, styles.contactBtnPrimary]} textStyle={styles.contactBtnTextPrimary} label="💬 Nhắn tin" />
             </View>
@@ -586,10 +587,14 @@ const styles = StyleSheet.create({
     borderRadius: BorderRadius.lg,
     alignItems: 'center',
   },
-  contactBtnText: {
+  contactBtnCall: {
+    backgroundColor: BrandColors.primaryDark,
+    borderColor: BrandColors.primaryDark,
+  },
+  contactBtnCallText: {
     fontSize: 12,
     fontWeight: '700',
-    color: BrandColors.gray700,
+    color: BrandColors.white,
   },
   contactBtnPrimary: {
     backgroundColor: '#ECFDF5',

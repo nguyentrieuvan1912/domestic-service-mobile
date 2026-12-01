@@ -62,6 +62,7 @@ export interface Staff {
   idCardNumber: string; // CCCD
   experienceYears: number;
   rating: number; // e.g. 4.8
+  initialRating?: number;
   reviewCount: number;
   completionRate: number; // e.g. 98%
   satisfactionRate: number; // e.g. 99%

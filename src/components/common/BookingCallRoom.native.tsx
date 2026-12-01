@@ -1,28 +1,116 @@
-import { useAppTheme } from '@/context/ThemeContext';
-import { useEffect, useState } from 'react';
-import { PermissionsAndroid, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import { AudioSession, LiveKitRoom, VideoTrack, isTrackReference, registerGlobals, useConnectionState, useLocalParticipant, useParticipants, useTracks } from '@livekit/react-native';
-import { Track, ConnectionState } from 'livekit-client';
+import { useEffect, useRef, useState } from 'react';
+import { PermissionsAndroid, Platform, Text, View } from 'react-native';
+import {
+  AndroidAudioTypePresets, AudioSession, LiveKitRoom, registerGlobals,
+  useConnectionState, useLocalParticipant, useRemoteParticipants,
+} from '@livekit/react-native';
+import { ConnectionState } from 'livekit-client';
+import { BookingCallControl, callControlStyles } from './BookingCallControl';
+import type { BookingCallRoomProps } from './BookingCallRoom';
+
 registerGlobals();
-export default function BookingCallRoom({ serverUrl, token, onEnd }: { serverUrl: string; token: string; onEnd: () => void }) {
-  const { colors } = useAppTheme();
-  const [ready, setReady] = useState(false), [error, setError] = useState('');
-  useEffect(() => { let alive = true; void (async () => {
-    if (Platform.OS === 'android' && await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.RECORD_AUDIO) !== PermissionsAndroid.RESULTS.GRANTED) throw new Error('Cần quyền micro để nói chuyện.');
-    await AudioSession.startAudioSession(); if (alive) setReady(true);
-  })().catch(cause => { if (alive) setError(cause instanceof Error ? cause.message : 'Chưa bật được âm thanh.'); });
-  return () => { alive = false; void AudioSession.stopAudioSession(); }; }, []);
-  return <View style={s.screen}>{!!error && <Text style={[s.error, { color: colors.dangerText }]}>{error}</Text>}{ready ? <LiveKitRoom serverUrl={serverUrl} token={token} connect audio video={false} onError={cause => setError(cause.message)} onDisconnected={() => setError('Đã ngắt kết nối phòng gọi.')}><Controls onEnd={onEnd} /></LiveKitRoom> : <Pressable onPress={onEnd} style={s.end}><Text style={s.white}>Kết thúc</Text></Pressable>}</View>;
+
+export default function BookingCallRoom({ serverUrl, token, busy, onEnd, onStatus, onError }: BookingCallRoomProps) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let disposed = false;
+    let started = false;
+    const setup = async () => {
+      if (Platform.OS === 'android' && await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.RECORD_AUDIO) !== PermissionsAndroid.RESULTS.GRANTED) {
+        throw new Error('Cần cho phép dùng micro để gọi thoại.');
+      }
+      if (disposed) return;
+      await AudioSession.configureAudio({
+        android: { audioTypeOptions: AndroidAudioTypePresets.communication, preferredOutputList: ['bluetooth', 'headset', 'earpiece', 'speaker'] },
+        ios: { defaultOutput: 'earpiece' },
+      });
+      if (disposed) return;
+      await AudioSession.startAudioSession();
+      started = true;
+      if (!disposed) setReady(true);
+    };
+    const task = setup().catch(cause => {
+      if (!disposed) onError(cause instanceof Error ? cause.message : 'Chưa bật được âm thanh.');
+    });
+    return () => {
+      disposed = true;
+      void task.then(() => { if (started) return AudioSession.stopAudioSession(); }).catch(() => {});
+    };
+  }, [onError]);
+
+  if (!ready) return <EndControl busy={busy} onEnd={onEnd} />;
+  return (
+    <LiveKitRoom
+      serverUrl={serverUrl}
+      token={token}
+      connect
+      audio
+      onError={cause => onError(cause.message)}
+      onMediaDeviceFailure={() => onError('Chưa truy cập được micro.')}
+      onDisconnected={() => onError('Kết nối âm thanh đã ngắt.')}
+    >
+      <VoiceControls busy={busy} onEnd={onEnd} onStatus={onStatus} />
+    </LiveKitRoom>
+  );
 }
-function Controls({ onEnd }: { onEnd: () => void }) {
-  const { colors } = useAppTheme();
-  const { localParticipant, isMicrophoneEnabled, isCameraEnabled } = useLocalParticipant(), participants = useParticipants(), connection = useConnectionState(), tracks = useTracks([Track.Source.Camera]);
-  const [error, setError] = useState('');
-  const act = async (work: () => Promise<unknown>) => { try { await work(); setError(''); } catch (cause) { setError(cause instanceof Error ? cause.message : 'Chưa đổi được thiết bị.'); } };
-  return <View style={s.screen}><Text style={[s.status, { color: colors.textSecondary }]}>{connection === ConnectionState.Connected ? participants.length > 1 ? 'Đã kết nối với người bên kia' : 'Đã vào phòng · Đang chờ người bên kia' : connection === ConnectionState.Reconnecting ? 'Đang kết nối lại…' : 'Đang kết nối LiveKit…'}</Text>
-    {tracks.filter(isTrackReference).map(track => <VideoTrack key={track.participant.identity + track.source} trackRef={track} style={s.video} />)}
-    {!!error && <Text style={[s.error, { color: colors.dangerText }]}>{error}</Text>}
-    <View style={s.controls}><Pressable style={s.button} onPress={() => void act(() => localParticipant.setMicrophoneEnabled(!isMicrophoneEnabled))}><Text style={s.white}>{isMicrophoneEnabled ? 'Tắt micro' : 'Bật micro'}</Text></Pressable><Pressable style={s.button} onPress={() => void act(async () => { if (!isCameraEnabled && Platform.OS === 'android' && await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.CAMERA) !== PermissionsAndroid.RESULTS.GRANTED) throw new Error('Cần quyền camera để bật video.'); await localParticipant.setCameraEnabled(!isCameraEnabled); })}><Text style={s.white}>{isCameraEnabled ? 'Tắt video' : 'Bật video'}</Text></Pressable><Pressable style={s.end} onPress={onEnd}><Text style={s.white}>Kết thúc</Text></Pressable></View>
+
+function EndControl({ busy, onEnd }: Pick<BookingCallRoomProps, 'busy' | 'onEnd'>) {
+  return <View style={callControlStyles.row}>
+    <BookingCallControl icon="phoneDown" label="Kết thúc" tone="end" disabled={busy} onPress={onEnd} />
   </View>;
 }
-const s = StyleSheet.create({ screen: { flex: 1, gap: 12, padding: 12 }, status: { color: '#D1FAE5', textAlign: 'center', fontSize: 15 }, controls: { marginTop: 'auto', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10 }, button: { padding: 14, minHeight: 44, borderRadius: 10, backgroundColor: '#265C4D' }, end: { padding: 14, minHeight: 44, borderRadius: 10, backgroundColor: '#B91C1C', alignItems: 'center' }, white: { color: '#fff', fontWeight: '700' }, error: { color: '#FECACA', padding: 10 }, video: { width: '100%', height: 200, borderRadius: 12 } });
+
+function VoiceControls({ busy, onEnd, onStatus }: Pick<BookingCallRoomProps, 'busy' | 'onEnd' | 'onStatus'>) {
+  const { localParticipant, isMicrophoneEnabled } = useLocalParticipant();
+  const connected = useConnectionState();
+  const hasPeer = useRemoteParticipants().length > 0;
+  const [speaker, setSpeaker] = useState(false);
+  const [error, setError] = useState('');
+  const [changing, setChanging] = useState(false);
+  const previousRoute = useRef<string | undefined>(undefined);
+  const status = connected === ConnectionState.Connected
+    ? hasPeer ? 'Đang gọi thoại' : 'Đang chờ người nghe kết nối…'
+    : connected === ConnectionState.Reconnecting ? 'Đang kết nối lại…' : 'Đang kết nối âm thanh…';
+  useEffect(() => { onStatus(status); }, [onStatus, status]);
+
+  const changeAudio = async (change: () => Promise<unknown>) => {
+    setChanging(true);
+    setError('');
+    try {
+      await change();
+    } catch {
+      setError('Chưa đổi được thiết bị âm thanh.');
+    } finally {
+      setChanging(false);
+    }
+  };
+
+  const toggleSpeaker = () => changeAudio(async () => {
+    const outputs = await AudioSession.getAudioOutputs();
+    const loudspeaker = Platform.OS === 'ios' ? 'force_speaker' : 'speaker';
+    const normal = Platform.OS === 'ios' ? 'default' :
+      ['bluetooth', 'headset', 'earpiece'].find(output => outputs.includes(output));
+    if (!speaker) previousRoute.current = normal;
+    const route = speaker
+      ? outputs.includes(previousRoute.current ?? '') ? previousRoute.current : normal
+      : loudspeaker;
+    if (!route || !outputs.includes(route)) throw new Error('Thiết bị âm thanh không khả dụng.');
+    await AudioSession.selectAudioOutput(route);
+    setSpeaker(!speaker);
+  });
+  const disabled = busy || changing || connected !== ConnectionState.Connected;
+
+  return (
+    <View>
+      {!!error && <Text accessibilityRole="alert" style={callControlStyles.error}>{error}</Text>}
+      <View style={callControlStyles.row}>
+        <BookingCallControl icon="speaker" label={speaker ? 'Tắt loa' : 'Bật loa'} disabled={disabled}
+          selected={speaker} onPress={() => void toggleSpeaker()} />
+        <BookingCallControl icon="phoneDown" label="Kết thúc" tone="end" disabled={busy} onPress={onEnd} />
+        <BookingCallControl icon={isMicrophoneEnabled ? 'microphone' : 'microphoneOff'}
+          label={isMicrophoneEnabled ? 'Tắt mic' : 'Bật mic'} disabled={disabled} selected={!isMicrophoneEnabled}
+          onPress={() => void changeAudio(() => localParticipant.setMicrophoneEnabled(!isMicrophoneEnabled))} />
+      </View>
+    </View>
+  );
+}

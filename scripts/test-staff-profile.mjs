@@ -18,4 +18,6 @@ assert.equal(staffRating(0,0),5,'No reviews defaults to five stars');
 assert.equal(staffRating(4.9,0),5,'No reviews uses the default, not an old cached score');
 assert.equal(staffRating(3,2),3,'Existing review average is preserved without adding a default five-star review');
 assert.equal(staffRating(4.5,8),4.5);
+assert.equal(staffRating(3.4, 0, 3.4), 3.4);
+assert.equal(staffRating(4.8, 2, 3.4), 4.8);
 console.log('Staff rating: five-star default and real reviewed averages passed.');

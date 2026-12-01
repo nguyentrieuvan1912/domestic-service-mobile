@@ -114,7 +114,7 @@ const FEATURED_HOME_BANNERS: FeaturedHomeBanner[] = [
     badge: '🛡️ CHUẨN CLEANMASTER',
     badgeBg: '#047857',
     title: 'Nhân viên xác minh CCCD 100%',
-    description: 'Chat & Gọi Video bảo mật trong đơn • Thanh toán payOS minh bạch',
+    description: 'Nhắn tin & gọi thoại trong đơn • Thanh toán payOS minh bạch',
     buttonLabel: 'Khám phá dịch vụ',
     ctaTextColor: '#047857',
     localImage: CLEANMASTER_BANNER_IMG,
