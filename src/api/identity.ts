@@ -7,7 +7,7 @@ export interface IdentityProfile extends IdentityUser {
   isVerified?: boolean;
   avatar: string; createdAt: string; gender: 'MALE' | 'FEMALE' | 'OTHER' | null; dateOfBirth: string | null;
   totalBookings: number; rewardPoints: number; identityCard: string | null; bio: string | null; experienceYears: number | null; rating: number | null;
-  addressCount: number; defaultAddress: string | null; reviewCount: number; completionRate: number | null; satisfactionRate: number | null; staffStatus: Staff['status'] | null; isOnline: boolean;
+  addressCount: number; defaultAddress: string | null; reviewCount: number; initialRating?: number | null; completionRate: number | null; satisfactionRate: number | null; staffStatus: Staff['status'] | null; isOnline: boolean;
 }
 export interface IdentitySession { accessToken: string; expiresAt: string; user: IdentityUser }
 export interface EmailChallenge { challengeId: string; email: string; expiresAt: string; resendAt: string }

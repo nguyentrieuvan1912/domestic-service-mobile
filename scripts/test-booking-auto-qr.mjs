@@ -36,4 +36,14 @@ await assert.rejects(prepareBookingQr(booking, null, async () => { throw new Err
 const controller = new AbortController();
 await prepareBookingQr(booking, null, request, controller.signal);
 assert.equal(calls[0][4], controller.signal);
+for (const [screen, persisted] of [['new', 'created'], ['rebook', 'saved']]) {
+  const screenCode = readFileSync(new URL(`../src/app/booking/${screen}.tsx`, import.meta.url), 'utf8');
+  const guard = `if (bookingRequiresPayment(${persisted}.status) && ${persisted}.paymentMethod === 'BANK_TRANSFER_QR')`;
+  const start = screenCode.indexOf(guard);
+  assert.ok(start >= 0, `${screen} branches on the persisted QR booking`);
+  const firstRoute = screenCode.slice(start).match(/router\.replace\(\{ pathname: '([^']+)'/);
+  assert.equal(firstRoute?.[1], '/booking/payment', `${screen} opens payment before any waiting or success screen`);
+  const celebration = screen === 'new' ? 'setBookingCelebration({ code:' : 'setCelebration({ code:';
+  assert.ok(start < screenCode.indexOf(celebration), `${screen} routes QR before starting the celebration`);
+}
 console.log('Auto QR checks passed: create on entry, reuse/recover one intent, no automatic wallet debit, terminal-state guard and provider errors.');

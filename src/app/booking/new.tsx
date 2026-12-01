@@ -595,7 +595,21 @@ function ConnectedNewBooking({ catalog, addresses, retryBooking, aiDraft, addres
       if(selectedMode==='MODE_A' && !selectedStaff) throw new Error('Vui lòng chọn nhân viên phù hợp.');
       const body={...JSON.parse(quoteKey),mode:selectedMode,addressId:selectedAddressId,startsAt,staffId:selectedMode==='MODE_A'?selectedStaff?.id:undefined,paymentMethod,notes:customerNote};
       const serialized=JSON.stringify(body);if(requestRef.current?.body!==serialized)requestRef.current={body:serialized,key:'mobile-'+Date.now()+'-'+Math.random().toString(36).slice(2)};
-      const raw=await operationRequest<Record<string,unknown>>('booking','/bookings','POST',{...body,requestKey:requestRef.current!.key}); const created = bookingView(raw); setCreatedBooking(created); void CustomerBookings.load().catch(()=>{}); const goNext = () => { if(bookingRequiresPayment(String(raw.status)))router.replace({pathname:'/booking/payment',params:{id:String(raw.id)}});else if(selectedMode==='MODE_A')router.replace({pathname:'/booking/waiting',params:{id:String(raw.id)}});else setCurrentStep(6); }; setBookingCelebration({ code: created.bookingCode, next: goNext });
+      const raw = await operationRequest<Record<string, unknown>>('booking', '/bookings', 'POST', { ...body, requestKey: requestRef.current!.key });
+      const created = bookingView(raw);
+      setCreatedBooking(created);
+      const params = { id: created.id };
+      if (bookingRequiresPayment(created.status) && created.paymentMethod === 'BANK_TRANSFER_QR') {
+        router.replace({ pathname: '/booking/payment', params: { ...params, method: 'BANK_TRANSFER_QR' } });
+      } else {
+        const goNext = () => {
+          if (bookingRequiresPayment(created.status)) router.replace({ pathname: '/booking/payment', params });
+          else if (selectedMode === 'MODE_A') router.replace({ pathname: '/booking/waiting', params });
+          else setCurrentStep(6);
+        };
+        setBookingCelebration({ code: created.bookingCode, next: goNext });
+      }
+      void CustomerBookings.load().catch(() => {});
     } catch(e) {setSubmitError(e instanceof Error?e.message:'Chưa tạo được đơn.');} finally{setSaving(false);}
   };
   const CLEANING_DURATIONS = packages.filter(p=>p.durationMinutes*quantity<=240&&(p.defaultStaffCount||1)===1).map(p=>({packageId:p.id,hours:p.durationHours,title:p.name,area:p.maxArea || '',unitType:p.recommendedFor || '',desc:p.description,isPopular:false,price:p.price}));

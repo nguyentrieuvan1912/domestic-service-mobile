@@ -2,7 +2,7 @@ import type { MatchContext, MatchEligibility, MatchingOpportunity, MatchingSnaps
 import { canScheduleBooking, intervalContains, localDate, scheduleDates, STAFF_SCHEDULE_POLICY } from './staffAvailabilityRules';
 import { areaNamesForIds } from './staffAreas';
 
-export const STAFF_MATCHING_POLICY = { requireOnline: true, defaultSort: 'START_TIME' as const };
+export const STAFF_MATCHING_POLICY = { requireOnline: true, defaultSort: 'RECOMMENDED' as const };
 
 // Pure evaluation: caller supplies owned, current snapshots and one captured clock.
 // BUSY may receive a future non-conflicting job; OFFLINE is the persisted operational toggle.
@@ -48,15 +48,16 @@ export function evaluateOpportunity(context: MatchContext, job: MatchingOpportun
 export function normalizeSearch(value: string): string { return value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').trim(); }
 export function selectMatchingItems(snapshot: MatchingSnapshot, filter: MatchingFilter): MatchItem[] {
   const query = normalizeSearch(filter.query);
-  return snapshot.items.filter(item => (item.eligibility.allowed || filter.mode === 'A')
+  const items = snapshot.items.filter(item => (item.eligibility.allowed || filter.mode === 'A')
     && (!filter.mode || item.opportunity.mode === filter.mode)
     && (!filter.serviceId || item.opportunity.serviceId === filter.serviceId)
     && (!filter.date || localDate(item.opportunity.startsAt) === filter.date)
     && (item.opportunity.mode !== 'A' || item.opportunity.invitedStaffId === snapshot.context.actor.staffId)
     && (!filter.district || filter.district === 'Tất cả' || item.opportunity.district === filter.district)
-    && normalizeSearch([item.opportunity.serviceName, item.opportunity.packageTitle, item.opportunity.district, item.opportunity.bookingCode].join(' ')).includes(query))
-    .sort((a, b) => (filter.sort === 'INCOME' ? b.opportunity.netIncome - a.opportunity.netIncome : Date.parse(a.opportunity.startsAt) - Date.parse(b.opportunity.startsAt))
-      || Date.parse(a.opportunity.startsAt) - Date.parse(b.opportunity.startsAt) || a.opportunity.id.localeCompare(b.opportunity.id));
+    && normalizeSearch([item.opportunity.serviceName, item.opportunity.packageTitle, item.opportunity.district, item.opportunity.bookingCode].join(' ')).includes(query));
+  if (filter.sort === 'RECOMMENDED') return items;
+  return items.sort((a, b) => (filter.sort === 'INCOME' ? b.opportunity.netIncome - a.opportunity.netIncome : 0)
+    || Date.parse(a.opportunity.startsAt) - Date.parse(b.opportunity.startsAt) || a.opportunity.id.localeCompare(b.opportunity.id));
 }
 export type MatchingEmptyKind = 'INACTIVE' | 'OFFLINE' | 'RESTRICTED' | 'NO_CAPABILITY' | 'NO_SCHEDULE' | 'NO_JOBS' | 'NO_MATCH' | 'FILTERED';
 export function matchingEmptyKind(snapshot: MatchingSnapshot, hasFilters: boolean): MatchingEmptyKind {

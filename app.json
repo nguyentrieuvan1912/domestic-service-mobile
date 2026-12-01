@@ -12,7 +12,7 @@
       "bundleIdentifier": "com.domesticservice.cleanmaster",
       "infoPlist": {
         "NSMicrophoneUsageDescription": "Cho phép dùng micro để nói với trợ lý AI hoặc gọi trong đơn hàng.",
-        "NSCameraUsageDescription": "Cho phép dùng camera khi bạn bật video trong cuộc gọi."
+        "NSCameraUsageDescription": "Cho phép CleanMaster chụp ảnh minh chứng khi bạn yêu cầu."
       }
     },
     "android": {

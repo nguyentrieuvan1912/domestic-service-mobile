@@ -5,7 +5,7 @@ import { User, Customer, Staff, UserRole } from '@/types/user';
 import { IdentityProfile, IdentityRequestError, IdentitySession, identityRequest } from '@/api/identity';
 import { setCustomerNotificationSession } from '@/data/connectedNotifications';
 import { connectOperationsSession, onOperationSessionInvalidated } from '@/api/operations';
-import { clearLegacyLoginStorage, readRememberedSession, storeRememberedSession } from '@/utils/remembered-login';
+import { clearLegacyLoginStorage, readRememberedSession, saveLoginDetails, storeRememberedSession, updateSavedPassword } from '@/utils/remembered-login';
 
 interface AuthContextType {
   accessToken: string | null;
@@ -42,7 +42,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setCurrentStaff(previous => reuseSnapshot(previous, profile.role === 'STAFF' ? {
       id: user.id, userId: user.id, fullName: user.fullName, phone: user.phone, email: user.email, avatar: user.avatar,
       gender: profile.gender || 'OTHER', dateOfBirth: profile.dateOfBirth || '', birthYear: profile.birthYear || undefined,
-      isVerified: !!profile.isVerified, idCardNumber: profile.identityCard || '', experienceYears: profile.experienceYears ?? 0, rating: staffRating(profile.rating, profile.reviewCount),
+      isVerified: !!profile.isVerified, idCardNumber: profile.identityCard || '', experienceYears: profile.experienceYears ?? 0, rating: staffRating(profile.rating, profile.reviewCount, profile.initialRating),
+      initialRating: profile.initialRating ?? undefined,
       reviewCount: profile.reviewCount, completionRate: profile.completionRate ?? 0, satisfactionRate: profile.satisfactionRate ?? 0, status: profile.staffStatus || 'OFFLINE', isOnline: profile.isOnline,
       bio: profile.bio || '', competencies: [], operatingDistricts: [], createdAt: user.createdAt,
     } : null));
@@ -95,12 +96,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const timer = setTimeout(() => { if (sessionRef.current === session) expireSession(); }, Math.max(0, Date.parse(session.expiresAt) - Date.now()));
     return () => clearTimeout(timer);
   }, [accessToken]);
-  const accept = async (session: IdentitySession, remember = false) => {
+  const accept = async (session: IdentitySession, remember = false, saveDetails?: () => Promise<void>) => {
     const profile = await identityRequest<IdentityProfile>('/auth/profile', undefined, session.accessToken);
     if (profile.id !== session.user.id || profile.role !== session.user.role) throw new Error('Phiên đăng nhập không khớp với tài khoản.');
-    const stored = await storeRememberedSession(remember ? session : null).then(() => true, () => false);
+    const stored = await Promise.allSettled([
+      storeRememberedSession(remember ? session : null),
+      saveDetails?.(),
+    ]);
     startSession(session, profile);
-    return stored;
+    return stored.every(result => result.status === 'fulfilled');
   };
   const completeRegistration = async (session: IdentitySession) => { await accept(session); };
   const login = async (identifier: string, password: string, role: UserRole, remember: boolean) => {
@@ -108,7 +112,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const session = await identityRequest<IdentitySession>('/auth/login', { identifier, password, role });
     try {
       if (session.user.role !== role) throw new Error('Tài khoản không thuộc vai trò đang chọn.');
-      return await accept(session, remember);
+      return await accept(session, remember, () => saveLoginDetails(role, remember
+        ? { userId: session.user.id, identifier, password }
+        : null));
     } catch (error) {
       await identityRequest('/auth/logout', {}, session.accessToken).catch(() => undefined);
       throw error;
@@ -137,7 +143,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const role = session?.user.role;
     if (!session || (role !== 'CUSTOMER' && role !== 'STAFF')) throw new Error('Vui lòng đăng nhập.');
     await identityRequest<void>('/auth/password', { currentPassword, newPassword, confirmPassword }, session.accessToken, 'PATCH');
-
+    await updateSavedPassword(role, session.user.id, newPassword).catch(() => {});
   };
   const logout = async () => {
     const session = sessionRef.current;

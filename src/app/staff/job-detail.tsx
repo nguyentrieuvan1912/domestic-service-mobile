@@ -15,8 +15,10 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BrandColors, BorderRadius, Spacing } from '@/constants/theme';
 import { IconSymbol } from '@/components/common/IconSymbol';
-import { StaffService, JobStepStatus, JobDetailResult, AcceptedAssignment, OpenOpportunity } from '@/data/staffService';
+import { StaffService, JobStepStatus, JobDetailResult, OpenOpportunity } from '@/data/staffService';
 import { BookingChatLink } from '@/components/common/BookingChatLink';
+import { BookingCallButton } from '@/components/common/BookingCallButton';
+import { canCallBooking } from '@/api/bookingCalls';
 import { useAuth } from '@/context/AuthContext';
 import { useStaffMatching } from '@/hooks/use-staff-matching';
 import { getCapabilityActor } from '@/data/staffCapabilityAdapter';
@@ -229,25 +231,6 @@ function StaffJobDetailContent() {
     }
   };
 
-  const handlePhoneCall = () => {
-    if (!assignment || !assignment.customerPhone) return;
-    Alert.alert(
-      'Liên hệ khách hàng',
-      `Gọi cho khách hàng ${commonItem.customerName} qua số điện thoại: ${commonItem.customerPhone}?`,
-      [
-        { text: 'Hủy' },
-        {
-          text: 'Gọi ngay',
-          onPress: () => {
-            Linking.openURL(`tel:${commonItem.customerPhone}`).catch(() => {
-              Alert.alert('Không thể mở cuộc gọi', 'Thiết bị chưa mở được ứng dụng gọi điện. Vui lòng thử lại trên thiết bị hỗ trợ.');
-            });
-          },
-        },
-      ]
-    );
-  };
-
   const handleOpenMap = () => {
     if (!commonItem.address) return;
     void Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(commonItem.address)}`)
@@ -416,7 +399,7 @@ function StaffJobDetailContent() {
         )}
 
         {/* Contact is available only after ownership of an assignment. */}
-        {isAssignment && <View style={styles.card}>
+        {assignment && <View style={styles.card}>
           <Text style={styles.cardSectionTitle}>Khách hàng liên hệ</Text>
           <View style={styles.customerRow}>
             {commonItem.customerAvatar ? <Image source={remoteImageSource(commonItem.customerAvatar)} style={styles.customerAvatar} /> : <View style={[styles.customerAvatar, { alignItems: 'center', justifyContent: 'center', backgroundColor: BrandColors.gray100 }]}><IconSymbol name="user" size={24} color={BrandColors.gray500} /></View>}
@@ -426,15 +409,11 @@ function StaffJobDetailContent() {
 
             </View>
             <View style={styles.contactButtons}>
-              <Pressable accessibilityRole="button" accessibilityState={{ disabled: !commonItem.customerPhone }} disabled={!commonItem.customerPhone} style={[styles.contactBtnCall, !commonItem.customerPhone && { opacity: 0.45 }]} onPress={handlePhoneCall}>
-                <IconSymbol name="phone" size={16} color="#FFFFFF" />
-                <Text style={styles.contactBtnCallText}>{commonItem.customerPhone ? 'Gọi điện' : 'Chưa có số'}</Text>
-              </Pressable>
-
-              {isAssignment && assignment ? (
-                <BookingChatLink bookingId={assignment.id} staffId={staffId}
-                  style={styles.contactBtnChat} textStyle={styles.contactBtnChatText} />
-              ) : null}
+              <BookingCallButton bookingId={assignment.id} staffId={staffId}
+                disabled={!canCallBooking(assignment.bookingStatus) || !['ACCEPTED', 'EN_ROUTE', 'IN_PROGRESS'].includes(assignment.status)}
+                style={styles.contactBtnCall} textStyle={styles.contactBtnCallText} />
+              <BookingChatLink bookingId={assignment.id} staffId={staffId}
+                style={styles.contactBtnChat} textStyle={styles.contactBtnChatText} />
             </View>
           </View>
         </View>}
@@ -748,7 +727,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#2563EB',
+    backgroundColor: BrandColors.primaryDark,
+    borderColor: BrandColors.primaryDark,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,

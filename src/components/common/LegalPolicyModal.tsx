@@ -56,11 +56,11 @@ const POLICY_CONTENT: Record<
       },
       {
         heading: '2. Quyền Vị trí (GPS), Micro & Camera',
-        body: '• Vị trí GPS: chỉ dùng khi bạn chủ động bấm định vị để điền nhanh địa chỉ phục vụ.\n• Micro & Camera: chỉ kích hoạt khi bạn sử dụng Trợ lý AI giọng nói hoặc tham gia cuộc gọi thoại/video trong đơn hàng.\nCleanMaster không bao giờ ghi âm hay theo dõi ngầm khi bạn không sử dụng các tính năng này.',
+        body: '• Vị trí GPS: chỉ dùng khi bạn chủ động bấm định vị để điền nhanh địa chỉ phục vụ.\n• Micro: dùng cho Trợ lý AI giọng nói và cuộc gọi thoại trong đơn.\n• Camera: dùng khi bạn chụp ảnh minh chứng.\nCleanMaster không bao giờ ghi âm hay theo dõi ngầm khi bạn không sử dụng các tính năng này.',
       },
       {
-        heading: '3. Bảo mật giao tiếp Chat & Gọi Video',
-        body: 'Tin nhắn và cuộc gọi thoại/video giữa Khách hàng và Nhân viên được thực hiện trực tiếp trong phiên đơn hàng trên ứng dụng (nền tảng WebRTC/LiveKit), giúp bảo vệ sự riêng tư và hạn chế chia sẻ số điện thoại cá nhân ra bên ngoài.',
+        heading: '3. Bảo mật tin nhắn và cuộc gọi thoại',
+        body: 'Tin nhắn và cuộc gọi thoại giữa Khách hàng và Nhân viên được thực hiện trực tiếp trong phiên đơn hàng trên ứng dụng. Cuộc gọi dùng WebRTC/LiveKit để hai bên có thể liên hệ mà không cần chia sẻ số điện thoại cá nhân.',
       },
       {
         heading: '4. Lưu trữ an toàn & Không chia sẻ trái phép',

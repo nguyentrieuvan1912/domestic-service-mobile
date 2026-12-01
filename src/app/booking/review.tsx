@@ -113,24 +113,21 @@ function ReviewContent({ booking, staff }: { booking: ConnectedBooking; staff?: 
         <View style={styles.criteriaSection}>
           <Text style={styles.sectionHeading}>Điểm nổi bật của nhân viên:</Text>
           <View style={styles.criteriaGrid}>
-            {CRITERIA_LIST.map((crit) => {
-              const isSelected = selectedCriteria.includes(crit);
-              return (
-                <Pressable
-                  key={crit}
-                  style={[styles.criteriaChip, isSelected && styles.criteriaChipSelected]}
-                  onPress={() => toggleCriteria(crit)}>
-                  <Text
-                    style={[
-                      styles.criteriaText,
-                      isSelected && styles.criteriaTextSelected,
-                    ]}>
-                    {isSelected ? '✓ ' : '+ '}
-                    {crit}
-                  </Text>
-                </Pressable>
-              );
-            })}
+            {CRITERIA_LIST.filter((_, index) => index % 2 === 0).map((first, index) => (
+              <View key={first} style={styles.criteriaRow}>
+                {CRITERIA_LIST.slice(index * 2, index * 2 + 2).map(criterion => {
+                  const selected = selectedCriteria.includes(criterion);
+                  return (
+                    <Pressable key={criterion} accessibilityRole="button" accessibilityState={{ selected }}
+                      style={[styles.criteriaChip, selected && styles.criteriaChipSelected]}
+                      onPress={() => toggleCriteria(criterion)}>
+                      <Text style={[styles.criteriaMark, selected && styles.criteriaTextSelected]}>{selected ? '✓' : '+'}</Text>
+                      <Text style={[styles.criteriaText, selected && styles.criteriaTextSelected]}>{criterion}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ))}
           </View>
         </View>
 
@@ -255,14 +252,23 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.two,
   },
   criteriaGrid: {
+    gap: 8,
+  },
+  criteriaRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
+    alignItems: 'stretch',
     gap: 8,
   },
   criteriaChip: {
-    paddingHorizontal: 12,
+    flex: 1,
+    minWidth: 0,
+    minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
     paddingVertical: 7,
-    borderRadius: BorderRadius.full,
+    borderRadius: BorderRadius.lg,
     backgroundColor: '#F1F5F9',
     borderWidth: 1,
     borderColor: '#CBD5E1',
@@ -272,9 +278,18 @@ const styles = StyleSheet.create({
     borderColor: BrandColors.primary,
   },
   criteriaText: {
+    flex: 1,
     fontSize: 12,
+    lineHeight: 17,
     color: BrandColors.gray700,
     fontWeight: '500',
+  },
+  criteriaMark: {
+    width: 13,
+    textAlign: 'center',
+    fontSize: 13,
+    color: BrandColors.gray700,
+    fontWeight: '700',
   },
   criteriaTextSelected: {
     color: BrandColors.primary,

@@ -1,21 +1,32 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { loadBookingCatalog } from '@/api/booking-catalog';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { getBookingCatalog, getCachedBookingCatalog } from '@/api/booking-catalog';
 import { catalogDetailView, catalogTemplate } from '@/api/catalog-view';
 import type { CatalogDetail } from '@/api/catalog-types';
 import type { Promotion } from '@/types/service';
 export function useBookingCatalog(refreshRevision = 0) {
   const [attempt, setAttempt] = useState(0);
-  const [state, setState] = useState<{ details: CatalogDetail[]; promotions: Promotion[]; loading: boolean; error: string }>({ details: [], promotions: [], loading: true, error: '' });
+  const previousRequest = useRef({ attempt, refreshRevision });
+  const [state, setState] = useState<{ details: CatalogDetail[]; promotions: Promotion[]; loading: boolean; error: string }>(() => {
+    const cached = getCachedBookingCatalog();
+    return { details: cached?.details ?? [], promotions: cached?.promotions ?? [], loading: !cached, error: '' };
+  });
   useEffect(() => {
-    const controller = new AbortController();
+    const refresh = previousRequest.current.attempt !== attempt ||
+      previousRequest.current.refreshRevision !== refreshRevision;
+    previousRequest.current = { attempt, refreshRevision };
+    const cached = refresh ? undefined : getCachedBookingCatalog();
+    if (cached) {
+      setState({ ...cached, loading: false, error: '' });
+      return;
+    }
+
+    let active = true;
     setState(previous => ({ ...previous, loading: true, error: '' }));
-    const load = async () => {
-      try {
-        const { details, promotions } = await loadBookingCatalog(controller.signal);
-        if (!controller.signal.aborted) setState({ details, promotions, loading: false, error: '' });
-      } catch (error) { if (!controller.signal.aborted) setState(previous => ({ ...previous, loading: false, error: error instanceof Error ? error.message : 'Chưa tải được dịch vụ.' })); }
-    };
-    void load(); return () => controller.abort();
+    void getBookingCatalog(refresh).then(
+      data => { if (active) setState({ ...data, loading: false, error: '' }); },
+      error => { if (active) setState(previous => ({ ...previous, loading: false, error: error instanceof Error ? error.message : 'Chưa tải được dịch vụ.' })); },
+    );
+    return () => { active = false; };
   }, [attempt, refreshRevision]);
   // Keep derived references stable across parent refreshes so package/extras
   // calculations can keep their memoized results.

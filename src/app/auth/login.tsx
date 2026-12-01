@@ -3,21 +3,24 @@ import { IconSymbol } from '@/components/common/IconSymbol';
 import { BrandLogo } from '@/components/common/BrandLogo';
 import { BorderRadius, BrandColors, Spacing } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
-import { supportsRememberedLogin } from '@/utils/remembered-login';
+import { readSavedLogins, saveLoginDetails, supportsRememberedLogin } from '@/utils/remembered-login';
+import type { LoginRole, SavedLogins } from '@/utils/remembered-login';
 import { StaffWelcomeOverlay } from '@/components/common/StaffWelcomeOverlay';
 import { WelcomeSweepOverlay } from '@/components/common/WelcomeSweepOverlay';
 import { useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
-import type { UserRole } from '@/types/user';
-import { ActivityIndicator, Alert, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import type { ComponentRef } from 'react';
+import { ActivityIndicator, Alert, Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAwareScrollView, KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaView } from 'react-native-safe-area-context';
-
-type LoginRole = Extract<UserRole, 'CUSTOMER' | 'STAFF'>;
 
 const ROLE_CONTENT: Record<LoginRole, { title: string; description: string; icon: string }> = {
   CUSTOMER: { title: 'Khách hàng', description: 'Đặt dịch vụ, theo dõi đơn và quản lý ngôi nhà của bạn.', icon: '🏠' },
   STAFF: { title: 'Nhân viên', description: 'Nhận ca phù hợp, quản lý lịch làm và theo dõi thu nhập.', icon: '🧹' },
 };
+
+const LoginScrollView = Platform.OS === 'web' ? ScrollView : KeyboardAwareScrollView;
+const LoginKeyboardProvider = Platform.OS === 'web' ? Fragment : KeyboardProvider;
 
 export default function LoginScreen() {
   const { colors } = useAppTheme();
@@ -27,19 +30,63 @@ export default function LoginScreen() {
   const [account, setAccount] = useState('');
   const [password, setPassword] = useState('');
   const [remember, setRemember] = useState(false);
+  const [savedAccounts, setSavedAccounts] = useState<SavedLogins['accounts']>({});
+  const [isUpdatingSavedLogin, setIsUpdatingSavedLogin] = useState(supportsRememberedLogin);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [showWelcome, setShowWelcome] = useState(false);
+  const [isAccountFocused, setIsAccountFocused] = useState(false);
+  const passwordInput = useRef<ComponentRef<typeof TextInput>>(null);
   const content = ROLE_CONTENT[role];
-  const busy = isLoading || showWelcome;
+  const busy = isLoading || showWelcome || isUpdatingSavedLogin;
+
+  useEffect(() => {
+    if (!supportsRememberedLogin) return;
+    let active = true;
+    void readSavedLogins().then(({ accounts, lastRole }) => {
+      if (!active) return;
+      setSavedAccounts(accounts);
+      const initialRole = lastRole ?? 'CUSTOMER';
+      const saved = accounts[initialRole];
+      setRole(initialRole);
+      setAccount(saved?.identifier ?? '');
+      setPassword(saved?.password ?? '');
+      setRemember(!!saved);
+    }).catch(() => {
+      if (active) setErrorMessage('Chưa đọc được thông tin đã ghi nhớ. Bạn có thể nhập lại để đăng nhập.');
+    }).finally(() => {
+      if (active) setIsUpdatingSavedLogin(false);
+    });
+    return () => { active = false; };
+  }, []);
 
   const selectRole = (nextRole: LoginRole) => {
     if (busy || nextRole === role) return;
+    const saved = savedAccounts[nextRole];
     setRole(nextRole);
-    setAccount('');
-    setPassword('');
-    setRemember(false);
+    setAccount(saved?.identifier ?? '');
+    setPassword(saved?.password ?? '');
+    setRemember(!!saved);
     setErrorMessage('');
+  };
+
+  const toggleRemember = async () => {
+    if (busy) return;
+    if (!remember || !savedAccounts[role]) {
+      setRemember(!remember);
+      return;
+    }
+    setIsUpdatingSavedLogin(true);
+    try {
+      await saveLoginDetails(role, null);
+      setSavedAccounts(previous => ({ ...previous, [role]: undefined }));
+      setRemember(false);
+      setErrorMessage('');
+    } catch {
+      setErrorMessage('Chưa xóa được thông tin đã ghi nhớ. Bạn thử lại nhé.');
+    } finally {
+      setIsUpdatingSavedLogin(false);
+    }
   };
 
   const goToRoleFlow = useCallback(() => {
@@ -57,7 +104,7 @@ export default function LoginScreen() {
       const stored = await login(account.trim(), password, role, remember);
       setPassword('');
       setShowWelcome(true);
-      if (remember && !stored) Alert.alert('Chưa ghi nhớ được phiên', 'Ứng dụng đã đăng nhập. Bạn cần nhập lại mật khẩu khi mở lại ứng dụng.');
+      if (!stored) Alert.alert('Chưa cập nhật được thông tin ghi nhớ', 'Bạn đã đăng nhập. Thiết bị chưa cập nhật đầy đủ thông tin ghi nhớ.');
     }
     catch (error) { setErrorMessage(error instanceof Error ? error.message : 'Không thể đăng nhập.'); }
     finally { setIsLoading(false); }
@@ -72,8 +119,14 @@ export default function LoginScreen() {
   return (
     <View style={styles.gradient}>
       <SafeAreaView style={styles.safeArea}>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.keyboardView}>
-          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
+        <LoginKeyboardProvider>
+          <LoginScrollView
+            // Leave room below the account field for the password label and input.
+            {...(Platform.OS === 'web' ? {} : { bottomOffset: isAccountFocused ? 100 : 16 })}
+            style={styles.keyboardView}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.content}>
             <View style={styles.brandHeader}>
               <View style={styles.logoCircle}><BrandLogo size={60} /></View>
               <Text style={[styles.brandName, { color: colors.text }]}>CleanMaster</Text>
@@ -108,13 +161,31 @@ export default function LoginScreen() {
               <Text style={styles.inputLabel}>Số điện thoại hoặc email</Text>
               <View style={styles.inputWrapper}>
                 <IconSymbol name="phone" size={18} color={BrandColors.gray400} />
-                <TextInput accessibilityLabel="Số điện thoại hoặc email" autoComplete="username" textContentType="username" style={styles.input} value={account} onChangeText={(value) => { setAccount(value); setErrorMessage(''); }} placeholder="Email hoặc số điện thoại của bạn" placeholderTextColor={BrandColors.gray400} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} editable={!busy} />
+                <TextInput
+                  accessibilityLabel="Số điện thoại hoặc email"
+                  autoComplete="username"
+                  textContentType="username"
+                  style={styles.input}
+                  value={account}
+                  onChangeText={(value) => { setAccount(value); setErrorMessage(''); }}
+                  onFocus={() => setIsAccountFocused(true)}
+                  onBlur={() => setIsAccountFocused(false)}
+                  returnKeyType="next"
+                  submitBehavior="submit"
+                  onSubmitEditing={() => passwordInput.current?.focus()}
+                  placeholder="Email hoặc số điện thoại của bạn"
+                  placeholderTextColor={BrandColors.gray400}
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  editable={!busy}
+                />
               </View>
 
               <Text style={[styles.inputLabel, styles.passwordLabel]}>Mật khẩu</Text>
               <View style={styles.inputWrapper}>
                 <IconSymbol name="lock" size={18} color={BrandColors.gray400} />
-                <TextInput accessibilityLabel="Mật khẩu" autoComplete="current-password" textContentType="password" style={styles.input} value={password} onChangeText={(value) => { setPassword(value); setErrorMessage(''); }} placeholder="Nhập mật khẩu" placeholderTextColor={BrandColors.gray400} secureTextEntry autoCapitalize="none" autoCorrect={false} editable={!busy} />
+                <TextInput ref={passwordInput} accessibilityLabel="Mật khẩu" autoComplete="current-password" textContentType="password" style={styles.input} value={password} onChangeText={(value) => { setPassword(value); setErrorMessage(''); }} placeholder="Nhập mật khẩu" placeholderTextColor={BrandColors.gray400} secureTextEntry autoCapitalize="none" autoCorrect={false} editable={!busy} />
               </View>
 
               <View style={styles.optionsRow}>
@@ -123,7 +194,7 @@ export default function LoginScreen() {
                     accessibilityRole="checkbox"
                     accessibilityState={{ checked: remember, disabled: busy }}
                     disabled={busy}
-                    onPress={() => setRemember(value => !value)}
+                    onPress={toggleRemember}
                     style={styles.rememberOption}>
                     <View style={[styles.checkbox, remember && styles.checkboxChecked]}>
                       {remember && <IconSymbol name="check" size={14} color="#FFFFFF" />}
@@ -146,8 +217,8 @@ export default function LoginScreen() {
                 <Text style={styles.staffNoticeText}>Tài khoản nhân viên do công ty tạo và cấp sau khi hồ sơ được xét duyệt.</Text>
               </View>}
             </View>
-          </ScrollView>
-        </KeyboardAvoidingView>
+          </LoginScrollView>
+        </LoginKeyboardProvider>
       </SafeAreaView>
     </View>
   );

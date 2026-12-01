@@ -26,8 +26,8 @@ import { CatalogState } from '@/components/common/CatalogState';
 import { CustomerAddress } from '@/types/user';
 import { useAdministrativeUnits } from '@/hooks/use-administrative-units';
 import { WardSelect } from '@/components/common/WardSelect';
-import { administrativeSearchKey } from '@/api/administrative-units';
-import { AddressLocationError, addressFields, currentAddressLocation } from '@/utils/address-location';
+import { loadHcmAdministrativeUnits } from '@/api/administrative-units';
+import { AddressLocationError, currentAddressLocation } from '@/utils/address-location';
 
 export default function AddressManagementScreen() {
   const router = useRouter();
@@ -87,22 +87,23 @@ export default function AddressManagementScreen() {
     setLocating(true);
     setLocationNotice('');
     try {
-      const position = await currentAddressLocation();
+      const [position, directory] = await Promise.all([
+        currentAddressLocation(),
+        loadHcmAdministrativeUnits().catch(() => null),
+      ]);
       if (request !== locationRequest.current) return;
-      const region = administrativeSearchKey(position.address?.region || '');
-      const country = position.address?.isoCountryCode;
-      if ((country && country !== 'VN') || (region && !/ho chi minh|binh duong|ba ria.*vung tau/.test(region))) {
-        setLocationNotice('Vị trí hiện tại nằm ngoài khu vực TP. Hồ Chí Minh đang hỗ trợ. Bạn có thể nhập địa chỉ phục vụ bên dưới.');
-        return;
-      }
-      const fields = position.address ? addressFields(position.address, administrative.units) : null;
+      const matchedWard = directory?.items.find(unit => unit.name === position.ward)?.name || '';
       setCoordinates({ latitude: position.latitude, longitude: position.longitude });
-      setStreetAddress(fields?.street || '');
-      setWard(fields?.ward || '');
+      setStreetAddress(position.street);
+      setWard(matchedWard);
       setLegacyAddress('');
-      setLocationNotice(fields?.street && fields.ward
-        ? 'Đã điền địa chỉ từ vị trí hiện tại. Bạn kiểm tra và bổ sung số nhà, số phòng trước khi lưu nhé.'
-        : 'Đã lấy vị trí. Bạn kiểm tra số nhà, tên đường và chọn phường/xã hiện hành bên dưới trước khi lưu nhé.');
+      if (!matchedWard) {
+        setLocationNotice('Đã lấy vị trí. Bạn kiểm tra số nhà, tên đường và chọn phường/xã bên dưới trước khi lưu nhé.');
+      } else if (!position.street) {
+        setLocationNotice('Đã xác định phường/xã từ vị trí hiện tại. Bạn bổ sung số nhà và tên đường trước khi lưu nhé.');
+      } else {
+        setLocationNotice('Đã điền địa chỉ từ vị trí hiện tại. Bạn kiểm tra và bổ sung số nhà, số phòng trước khi lưu nhé.');
+      }
     } catch (cause) {
       if (request === locationRequest.current) setLocationNotice(cause instanceof AddressLocationError ? cause.message : 'Chưa lấy được vị trí. Bạn có thể thử lại hoặc nhập địa chỉ bên dưới.');
     } finally {

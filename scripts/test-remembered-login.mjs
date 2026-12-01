@@ -34,7 +34,7 @@ Module._load = function (specifier, ...args) {
 };
 Module._extensions['.ts'] = (module, file) => module._compile(ts.transpileModule(readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, file);
 const storageModule = require.resolve('../src/utils/remembered-login.ts');
-const { clearLegacyLoginStorage, readRememberedSession, storeRememberedSession } = require(storageModule);
+const { clearLegacyLoginStorage, readRememberedSession, storeRememberedSession, readSavedLogins, saveLoginDetails, updateSavedPassword } = require(storageModule);
 
 seed(secure);
 await clearLegacyLoginStorage();
@@ -64,6 +64,26 @@ secure.set(rememberedKey, '{');
 assert.equal(await readRememberedSession(), null);
 assert.equal(secure.size, 0, 'Malformed sessions must be removed');
 
+const customer = { userId: 1, identifier: 'customer@example.com', password: 'customer-password' };
+const staff = { userId: 2, identifier: 'staff@example.com', password: 'staff-password' };
+await Promise.all([saveLoginDetails('CUSTOMER', customer), saveLoginDetails('STAFF', staff)]);
+await storeRememberedSession(session);
+await storeRememberedSession(null);
+await clearLegacyLoginStorage();
+assert.equal(await readRememberedSession(), null);
+assert.deepEqual(await readSavedLogins(), { lastRole: 'STAFF', accounts: { CUSTOMER: customer, STAFF: staff } });
+await updateSavedPassword('STAFF', 1, 'different-user-password');
+assert.deepEqual((await readSavedLogins()).accounts.STAFF, staff);
+await updateSavedPassword('STAFF', 2, 'updated-staff-password');
+assert.equal((await readSavedLogins()).accounts.STAFF.password, 'updated-staff-password');
+await saveLoginDetails('STAFF', null);
+assert.deepEqual(await readSavedLogins(), { lastRole: 'CUSTOMER', accounts: { CUSTOMER: customer } });
+secure.set([...secure.keys()][0], '{"lastRole":"__proto__","accounts":{}}');
+assert.deepEqual((await readSavedLogins()).accounts, {});
+assert.equal((await readSavedLogins()).lastRole, undefined);
+await saveLoginDetails('CUSTOMER', null);
+assert.equal(secure.size, 0);
+
 platform.OS = 'web';
 delete require.cache[storageModule];
 const webStorage = require(storageModule);
@@ -71,8 +91,10 @@ seed(browser);
 tab.set(keys[0], 'legacy-bearer');
 await webStorage.clearLegacyLoginStorage();
 await webStorage.storeRememberedSession(session);
+await webStorage.saveLoginDetails('CUSTOMER', customer);
+assert.deepEqual(await webStorage.readSavedLogins(), { accounts: {} });
 assert.equal(await webStorage.readRememberedSession(), null);
 assert.equal(secure.size, 0);
 assert.equal(browser.size, 0);
 assert.equal(tab.size, 0);
-console.log('Remembered login: opted-in token only, legacy cleanup, ordered writes, expiry, logout, malformed data, and no web persistence passed.');
+console.log('Remembered login: session cleanup, saved credentials after logout, role isolation, password changes, opt-out, and no web persistence passed.');

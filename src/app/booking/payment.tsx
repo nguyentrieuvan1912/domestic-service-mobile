@@ -25,7 +25,8 @@ export default function CustomerPaymentScreen() {
   return <CustomerPayment key={`${accessToken}:${id}`} />;
 }
 function CustomerPayment() {
-  const { id } = useLocalSearchParams<{ id: string }>(), router = useRouter(), { width } = useWindowDimensions();
+  const { id, method } = useLocalSearchParams<{ id: string; method?: string }>(), router = useRouter(), { width } = useWindowDimensions();
+  const freshQr = useRef(method === "BANK_TRANSFER_QR");
   const [book, setBook] = useState<ConnectedBooking | null>(null), [topup, setTopup] = useState<Topup | null>(null);
   const [error, setError] = useState(''), [busy, setBusy] = useState(false), [balance, setBalance] = useState<number | null>(null), [now, setNow] = useState(Date.now());
   const [balanceVisible, setBalanceVisible] = useState(false);
@@ -61,8 +62,11 @@ function CustomerPayment() {
           const wallet = await operationRequest<{ available: number }>('finance', '/customer/me/wallet', 'GET', undefined, controller.signal);
           if (ready()) setBalance(wallet.available);
         } else if (b.paymentMethod === 'BANK_TRANSFER_QR') {
-          const { topup: existing } = await operationRequest<{ topup: Topup | null }>('finance', `/customer/bookings/${id}/qr`, 'GET', undefined, controller.signal);
+          // For a newly created QR booking, Finance can create or reuse the intent in one request.
+          const existing = freshQr.current ? null : (await operationRequest<{ topup: Topup | null }>(
+            'finance', `/customer/bookings/${id}/qr`, 'GET', undefined, controller.signal)).topup;
           if (!ready()) return;
+          freshQr.current = false;
           setTopup(existing);
           const attempt = existing ? `${existing.id}:${existing.status}:${existing.expiresAt}` : 'new';
           if (needsBookingQr(existing) && attempted !== attempt && !lock.current) {

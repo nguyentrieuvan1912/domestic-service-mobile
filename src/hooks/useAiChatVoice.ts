@@ -6,7 +6,7 @@ import * as Speech from 'expo-speech';
 import { discardVoice, refineVoiceText, transcribePcm, transcribeVoice } from '@/api/ai-voice';
 import { useAiVoiceStream } from './useAiVoiceStream';
 
-type Phase = 'starting' | 'recording' | 'stopping' | 'transcribing' | 'refining' | 'canceling';
+type Phase = 'starting' | 'recording' | 'stopping' | 'transcribing' | 'canceling';
 type LiveCapture = {
   chunks: Int16Array[]; rate: number; samples: number; lastMeter: number;
 };
@@ -18,6 +18,7 @@ const RECORDING_OPTIONS = { ...RecordingPresets.HIGH_QUALITY, numberOfChannels: 
 
 export function useAiChatVoice(customerId: string | undefined, onTranscript: (text: string) => void) {
   const attempt = useRef<Attempt | null>(null);
+  const pendingRefinement = useRef<AbortController | null>(null);
   const [phase, setPhase] = useState<Phase | null>(null);
   const [notice, setNotice] = useState('');
   const [level, setLevel] = useState(0);
@@ -76,23 +77,24 @@ export function useAiChatVoice(customerId: string | undefined, onTranscript: (te
       if (active.controller.signal.aborted) return;
       const signal = active.controller.signal;
       const transcript = live ? await transcribePcm(live.chunks, live.rate, signal) : await transcribeVoice(uri!, signal);
-      let text = transcript.text;
-      if (active.controller.signal.aborted) return;
-      active.phase = 'refining';
-      setPhase('refining');
-      let corrected = false;
-      const original = text;
-      try {
-        const result = await refineVoiceText(text, active.controller.signal);
-        text = result.text;
-        corrected = result.corrected;
-      } catch { /* Keep the completed transcript if refinement is unavailable. */ }
-      if (attempt.current === active && !active.controller.signal.aborted) {
-        receive.current(text);
-        setRefinement(corrected ? { text, original, showOriginal: false } : null);
-        setNotice(corrected ? 'Đã hiệu chỉnh từ nghe nhầm. Bạn kiểm tra trước khi gửi nhé.'
-          : 'Bạn có thể kiểm tra và sửa nội dung trước khi gửi.');
-      }
+      if (attempt.current !== active || signal.aborted) return;
+      const original = transcript.text;
+      receive.current(original);
+      setNotice('Bạn có thể kiểm tra và sửa nội dung trước khi gửi.');
+
+      const controller = new AbortController();
+      pendingRefinement.current?.abort();
+      pendingRefinement.current = controller;
+      const deadline = setTimeout(() => controller.abort(), 4000);
+      void refineVoiceText(original, controller.signal).then(result => {
+        if (controller.signal.aborted || pendingRefinement.current !== controller || !result.corrected) return;
+        receive.current(result.text);
+        setRefinement({ text: result.text, original, showOriginal: false });
+        setNotice('Đã hiệu chỉnh từ nghe nhầm. Bạn kiểm tra trước khi gửi nhé.');
+      }).catch(() => {}).finally(() => {
+        clearTimeout(deadline);
+        if (pendingRefinement.current === controller) pendingRefinement.current = null;
+      });
     } catch (cause) {
       if (!active.controller.signal.aborted) {
         setNotice(cause instanceof Error ? cause.message : 'Chưa chuyển được giọng nói thành chữ.');
@@ -120,11 +122,12 @@ export function useAiChatVoice(customerId: string | undefined, onTranscript: (te
   }, [phase, recorder, stream]);
 
   const cancelRecording = useCallback(async () => {
+    pendingRefinement.current?.abort();
     const active = attempt.current;
     if (!active || active.phase === 'canceling') return;
     active.controller.abort();
     clearTimeout(active.timer);
-    if (active.phase === 'starting' || active.phase === 'stopping' || active.phase === 'transcribing' || active.phase === 'refining') return;
+    if (active.phase === 'starting' || active.phase === 'stopping' || active.phase === 'transcribing') return;
     active.phase = 'canceling';
     setPhase('canceling');
     try { if (active.live) stream.stop(); else await recorder.stop(); } catch { /* Capture may already have stopped. */ }
@@ -154,6 +157,7 @@ export function useAiChatVoice(customerId: string | undefined, onTranscript: (te
 
   async function startRecording() {
     if (!customerId || attempt.current) return;
+    pendingRefinement.current?.abort();
     const active: Attempt = { phase: 'starting', controller: new AbortController(), uri: null, requestingPermission: false };
     attempt.current = active;
     setPhase('starting');
@@ -271,7 +275,7 @@ export function useAiChatVoice(customerId: string | undefined, onTranscript: (te
   }
 
   return { phase, busy: phase !== null, isBusy: () => attempt.current !== null,
-    notice, level, clearNotice: () => { setNotice(''); setRefinement(null); }, startRecording, stopRecording, cancelRecording,
+    notice, level, clearNotice: () => { pendingRefinement.current?.abort(); setNotice(''); setRefinement(null); }, startRecording, stopRecording, cancelRecording,
     canCompare: refinement !== null, showingOriginal: refinement?.showOriginal ?? false,
     toggleOriginal: () => {
       if (!refinement || attempt.current) return;
