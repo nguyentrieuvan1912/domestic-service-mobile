@@ -10,7 +10,7 @@ import { PaymentQr } from '@/components/staff/PaymentQr';
 import { IconSymbol } from '@/components/common/IconSymbol';
 import { CelebrationOverlay, CleanMasterLoader } from '@/components/common/CleanMasterAnimations';
 import { BrandColors } from '@/constants/theme';
-import { needsBookingQr, prepareBookingQr, type BookingQrIntent as Topup } from '@/utils/booking-payment-intent';
+import { confirmedPayment, needsBookingQr, prepareBookingQr, walletBalanceRejected, type BookingQrIntent as Topup } from '@/utils/booking-payment-intent';
 const money = (n: number) => n.toLocaleString('vi-VN') + 'đ';
 const methods = [
   { id: 'BANK_TRANSFER_QR', name: 'Chuyển khoản QR · payOS' },
@@ -31,6 +31,7 @@ function CustomerPayment() {
   const [error, setError] = useState(''), [busy, setBusy] = useState(false), [balance, setBalance] = useState<number | null>(null), [now, setNow] = useState(Date.now());
   const [balanceVisible, setBalanceVisible] = useState(false);
   const [showMethods, setShowMethods] = useState(false);
+  const [insufficientFunds, setInsufficientFunds] = useState(false);
   const [paidCelebration, setPaidCelebration] = useState<{ booking: ConnectedBooking } | null>(null);
   const lock = useRef(false), actionVersion = useRef(0), mounted = useRef(true), owner = operationSession()?.token;
   const current = useCallback(() => mounted.current && owner === operationSession()?.token, [owner]);
@@ -40,7 +41,8 @@ function CustomerPayment() {
   }, [router]);
   const route = useCallback((b: ConnectedBooking) => {
     if (b.status !== 'AWAITING_PAYMENT') {
-      if (b.paymentStatus === 'PAID') setPaidCelebration({ booking: b });
+      setInsufficientFunds(false);
+      if (confirmedPayment(b)) setPaidCelebration({ booking: b });
       else navigateAfterPayment(b);
     }
   }, [navigateAfterPayment]);
@@ -104,7 +106,11 @@ function CustomerPayment() {
       if (result.topup) setTopup(result.topup);
       const b = await CustomerBookings.detail(id);
       if (current()) { setBook(b); route(b); }
-    } catch (e) { if (current()) setError(e instanceof Error ? e.message : 'Chưa thanh toán được.'); }
+    } catch (e) {
+      if (!current()) return;
+      if (book.paymentMethod === 'WALLET' && walletBalanceRejected(e)) setInsufficientFunds(true);
+      else setError(e instanceof Error ? e.message : 'Chưa thanh toán được.');
+    }
     finally { lock.current = false; if (current()) setBusy(false); }
   };
   const changeMethod = async (method: typeof methods[number]['id']) => {
@@ -174,6 +180,24 @@ function CustomerPayment() {
         </SafeAreaView>
       </View>
     </Modal>
+    <Modal visible={insufficientFunds} transparent animationType="fade" onRequestClose={() => setInsufficientFunds(false)}>
+      <View style={s.failureBackdrop}>
+        <View style={s.failureCard} accessibilityViewIsModal>
+          <View style={s.failureIcon}><IconSymbol name="warning" size={30} color="#B91C1C" /></View>
+          <Text accessibilityRole="alert" style={s.failureTitle}>Thanh toán không thành công</Text>
+          <Text style={s.failureText}>Số dư ví không đủ. Vui lòng nạp thêm tiền rồi thử lại.</Text>
+          <View style={s.actionArea}>
+            <Pressable accessibilityRole="button" style={s.primary} onPress={() => {
+              setInsufficientFunds(false);
+              router.push('/account/wallet');
+            }}><Text style={s.primaryText}>Nạp thêm tiền</Text></Pressable>
+            <Pressable accessibilityRole="button" style={s.secondary} onPress={() => setInsufficientFunds(false)}>
+              <Text style={s.secondaryText}>Quay lại thanh toán</Text>
+            </Pressable>
+          </View>
+        </View>
+      </View>
+    </Modal>
     <CelebrationOverlay
       visible={!!paidCelebration}
       variant="payment"
@@ -191,6 +215,11 @@ function CustomerPayment() {
   </SafeAreaView>;
 }
 const s = StyleSheet.create({
+  failureBackdrop: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#172F28AA', padding: 24 },
+  failureCard: { width: '100%', maxWidth: 380, borderRadius: 22, backgroundColor: '#fff', padding: 22, gap: 14 },
+  failureIcon: { width: 58, height: 58, borderRadius: 29, backgroundColor: '#FEE2E2', justifyContent: 'center', alignItems: 'center', alignSelf: 'center' },
+  failureTitle: { fontSize: 19, fontWeight: '800', color: '#B91C1C', textAlign: 'center' },
+  failureText: { fontSize: 14, lineHeight: 21, color: '#465D50', textAlign: 'center' },
   methodBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: '#0007' },
   methodPanel: { backgroundColor: '#fff', borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 18, gap: 12 },
  screen:{flex:1},header:{flexDirection:'row',alignItems:'center',gap:12,padding:16,paddingHorizontal:20,backgroundColor:'#fff',borderBottomWidth:1,borderBottomColor:'#E6EEE8'},back:{width:42,height:42,borderRadius:14,backgroundColor:'#F3F7F4',alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:'#E5EDE7'},headerTitle:{fontSize:18,fontWeight:'800',color:'#173B2F'},headerHint:{fontSize:11,color:'#7A8D80',marginTop:4},headerIcon:{width:40,height:40,borderRadius:14,backgroundColor:'#E7F6EE',alignItems:'center',justifyContent:'center'},content:{padding:20,gap:18,maxWidth:560,width:'100%',alignSelf:'center',paddingBottom:32},

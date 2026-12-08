@@ -18,6 +18,7 @@ type Bank = StaffBankAccount;
 type BankResponse = Omit<Bank, 'id'> & { id: number };
 const listeners = new Set<() => void>();
 let walletRequest = 0;
+let cancellationRevision = 0;
 let sessionToken = '';
 let revision = 0, owner = '', loaded = false, failure = '', loading: Promise<void> | null = null;
 let assignments: AcceptedAssignment[] = [], matchItems: MatchItem[] = [];
@@ -95,6 +96,7 @@ async function load(signal?: AbortSignal) {
   if (loading) return loading;
   const walletSequence = ++walletRequest;
   const reviewSequence = ++reviewsRequest;
+  const cancellationAtRead = cancellationRevision;
   const task = (async () => {
     try {
       await loadHcmAdministrativeUnits();
@@ -109,8 +111,10 @@ async function load(signal?: AbortSignal) {
         loadHcmAdministrativeUnits(),
       ]);
       if (active.token !== operationSession()?.token) return;
-      assignments = rawAssignments.map(raw=>{const assignment=assignmentView(raw);const income=wallet.incomes.find(i=>String(i.bookingId)===assignment.id && i.status==='SETTLED');return income?{...assignment,netIncome:income.staffAmount,platformFee:income.platformFee,incomePendingPolicy:false}:assignment;});
-      matchItems = rawMatching.items.map(item => ({ ...item, opportunity: { ...item.opportunity, id: String(item.opportunity.id), serviceId: String(item.opportunity.serviceId), invitedStaffId: item.opportunity.invitedStaffId == null ? undefined : String(item.opportunity.invitedStaffId) } as unknown as MatchItem['opportunity'] }));
+      if (cancellationAtRead === cancellationRevision) {
+        assignments = rawAssignments.map(raw=>{const assignment=assignmentView(raw);const income=wallet.incomes.find(i=>String(i.bookingId)===assignment.id && i.status==='SETTLED');return income?{...assignment,netIncome:income.staffAmount,platformFee:income.platformFee,incomePendingPolicy:false}:assignment;});
+        matchItems = rawMatching.items.map(item => ({ ...item, opportunity: { ...item.opportunity, id: String(item.opportunity.id), serviceId: String(item.opportunity.serviceId), invitedStaffId: item.opportunity.invitedStaffId == null ? undefined : String(item.opportunity.invitedStaffId) } as unknown as MatchItem['opportunity'] }));
+      }
       records = rawCaps.capabilities.map(item => ({ ...item, id: String(item.id), staffId: String(item.staffId), serviceId: String(item.serviceId), note: item.note || undefined, approvedAt: item.approvedAt || undefined, validFrom: item.validFrom || undefined, validUntil: item.validUntil || undefined } as StaffCapabilityRecord));
       restrictions = rawCaps.restrictions.map(item => ({ ...item, id: String(item.id), staffId: String(item.staffId), serviceId: item.serviceId == null ? undefined : String(item.serviceId), endsAt: item.endsAt || undefined } as CapabilityRestrictionRecord));
       if (walletSequence === walletRequest) {
@@ -129,12 +133,13 @@ async function refreshWork(signal?: AbortSignal) {
   if (signal?.aborted) throw new Error('Đã hủy thao tác.');
   if (workRefresh) return workRefresh;
   const active = assertStaff();
+  const cancellationAtRead = cancellationRevision;
   const task = (async () => {
     const [rawAssignments, rawMatching] = await Promise.all([
       operationRequest<Record<string, unknown>[]>('booking', '/staff/me/assignments', 'GET'),
       operationRequest<{ items: { opportunity: Record<string, unknown>; eligibility: MatchItem['eligibility'] }[] }>('booking', '/staff/me/matching', 'GET'),
     ]);
-    if (active.token !== operationSession()?.token) return;
+    if (active.token !== operationSession()?.token || cancellationAtRead !== cancellationRevision) return;
     const nextAssignments = reuseSnapshot(assignments, rawAssignments.map(raw => {
       const next = assignmentView(raw), previous = assignments.find(item => item.id === next.id);
       return previous?.incomePendingPolicy === false ? { ...next, netIncome: previous.netIncome, platformFee: previous.platformFee, incomePendingPolicy: false } : next;
@@ -215,6 +220,17 @@ export const StaffRepository = {
     assertStaff(staff);
     try { const assignment = assignmentView(await operationRequest<Record<string, unknown>>('booking', '/staff/assignments/' + id + '/status', 'PATCH', { status, cashReceived, ...(status === 'CANCELLED' ? { reason: 'Nhân viên yêu cầu hủy ca' } : {}) })); assignments = assignments.map(a => a.id === id ? assignment : a); notify(); await refreshAfterWrite(); return { success: true, assignment }; }
     catch (error) { return { success: false, reason: error instanceof Error ? error.message : 'Chưa cập nhật được ca.' }; }
+  },
+  async cancelSelectedBooking(staff: string, id: string, reasonCode: string, reason?: string) {
+    const active = assertStaff(staff);
+    const raw = await operationRequest<Record<string, unknown>>('booking', `/staff/bookings/${id}/cancel`, 'POST', { reasonCode, reason });
+    if (active.token !== operationSession()?.token) throw new Error('Phiên đăng nhập đã thay đổi.');
+    const assignment = assignmentView(raw);
+    cancellationRevision++;
+    assignments = [assignment, ...assignments.filter(item => item.id !== id)];
+    matchItems = matchItems.filter(item => item.opportunity.id !== id);
+    notify();
+    return assignment;
   },
   async toggleChecklistItem(staff: string, id: string, checkId: string) { assertStaff(staff); try { const assignment = assignmentView(await operationRequest<Record<string, unknown>>('booking', '/staff/assignments/' + id + '/checklist', 'PATCH', { id: checkId, done: !assignments.find(a=>a.id===id)?.checklist?.find(c=>c.id===checkId)?.done })); assignments = assignments.map(a => a.id === id ? assignment : a); notify(); return { success: true, assignment }; } catch { return { success: false }; } },
   async setOnline(staff: string, isOnline: boolean) { const active = assertStaff(staff); const profile = await operationRequest<typeof active.profile>('identity', '/staff/status', 'PATCH', { isOnline }); if (active.token === operationSession()?.token) { active.profile = profile; notify(); await refreshAfterWrite(); } },

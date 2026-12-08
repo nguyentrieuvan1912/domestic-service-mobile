@@ -60,6 +60,7 @@ export const NotificationRepository = {
     const item=this.get(actor,id);
     if (item.type === 'CALL_INCOMING' && /^\d+$/.test(String(item.data?.callId))) return { kind: 'AVAILABLE', actionLabel: 'Mở cuộc gọi', destination: { pathname: '/call/[id]', params: { id: String(item.data!.callId) } } };
     if (item.type === 'CHAT_MESSAGE' && /^\d+$/.test(String(item.data?.conversationId))) return { kind: 'AVAILABLE', actionLabel: 'Mở cuộc trò chuyện', destination: { pathname: '/chat/[id]', params: { id: String(item.data!.conversationId) } } };
+    if (item.type === 'COMMUNITY_UPDATE') return { kind: 'AVAILABLE', actionLabel: 'Mở Cộng đồng', destination: { pathname: actor?.role === 'STAFF' ? '/staff/(tabs)/community' : '/(tabs)/services' } };
     if(actor?.role==='STAFF' && item.type==='INCOME_UPDATE')return {kind:'AVAILABLE',actionLabel:'Xem ví thu nhập',destination:{pathname:'/staff/wallet'}};const target=getNotificationTarget(item);
     if(target && /^\d+$/.test(String(target.id)) && ['BOOKING','INVITATION','OPPORTUNITY'].includes(target.type)) return {kind:'AVAILABLE',actionLabel:'Xem đơn dịch vụ',destination:{pathname:actor?.role==='STAFF'?'/staff/job-detail':'/booking/[id]',params:{id:String(target.id)}}};
     return {kind:'DETAIL_ONLY',reason:'Thông tin cập nhật từ hệ thống. Xem chi tiết tài chính tại ví hoặc màn hình liên quan.'};

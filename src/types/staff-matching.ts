@@ -14,11 +14,11 @@ export interface MatchContext {
   actor: StaffCapabilityActor; userActive: boolean; staffStatus: StaffStatus; isOnline: boolean;
   capabilities: StaffCapabilitySnapshot; schedule: AvailabilitySnapshot;
 }
-// Whitelist: no customer contact, precise address, avatar or free-text notes before assignment.
+// Booking supplies the work address when the staff member is eligible to claim the opportunity.
 export interface MatchingOpportunity {
   id: string; bookingCode: string; serviceId: string; serviceName: string; serviceIcon?: string;
   district: string; startsAt: string; endsAt: string; packageTitle: string; addOnsText?: string;
-  totalCustomerPaid?: number; paymentMethod?: string; paymentStatus?: string; city?: string; relatedServicesText?: string;
+  totalCustomerPaid?: number; paymentMethod?: string; paymentStatus?: string; address?: string; city?: string; relatedServicesText?: string;
   netIncome: number;
   incomePendingPolicy?: boolean; mode: 'A' | 'B'; positionsRequired: number; positionsRemaining: number;
   requiredCapabilities: string[]; invitedStaffId?: string; staffResponseDeadline?: string;

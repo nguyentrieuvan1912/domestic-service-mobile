@@ -1,12 +1,14 @@
 import { ServiceQuantity, ServiceQuestions } from '@/components/booking/ServiceQuestions';
 import { BookingPromotions } from '@/components/booking/BookingPromotions';
+import { RebookStaffCarousel } from '@/components/booking/RebookStaffCarousel';
 import { WalletBalancePreview } from '@/components/booking/WalletBalancePreview';
 import { AppBackground } from '@/components/common/AppBackground';
 import { IconSymbol } from '@/components/common/IconSymbol';
 import { CelebrationOverlay, CleanMasterLoader } from '@/components/common/CleanMasterAnimations';
 import { serviceAnswersIssue } from '@/utils/service-requirements';
+import { remoteImageSource } from '@/utils/image-source';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useAuth } from '@/context/AuthContext';
@@ -169,15 +171,13 @@ function RebookContent({ source, detail, replaceStaff }: { source: ConnectedBook
       const raw = await form.submit();
       const saved = bookingView(raw);
       const params = { id: saved.id };
-      if (bookingRequiresPayment(saved.status) && saved.paymentMethod === 'BANK_TRANSFER_QR') {
-        router.replace({ pathname: '/booking/payment', params: { ...params, method: 'BANK_TRANSFER_QR' } });
-        void CustomerBookings.load().catch(() => {});
+      void CustomerBookings.load().catch(() => {});
+      if (bookingRequiresPayment(saved.status)) {
+        router.replace({ pathname: '/booking/payment', params: { ...params, method: saved.paymentMethod } });
         return;
       }
-      void CustomerBookings.load().catch(() => {});
       const nextRoute = () => {
-        if (bookingRequiresPayment(saved.status)) router.replace({ pathname: '/booking/payment', params });
-        else if (saved.mode === 'MODE_A') router.replace({ pathname: '/booking/waiting', params });
+        if (saved.mode === 'MODE_A') router.replace({ pathname: '/booking/waiting', params });
         else router.replace({ pathname: '/booking/[id]', params });
       };
       setCelebration({ code: saved.bookingCode, nextRoute });
@@ -252,18 +252,22 @@ function RebookContent({ source, detail, replaceStaff }: { source: ConnectedBook
         <Pressable disabled={saving} onPress={() => form.setMode('AUTO')} style={[s.option, form.mode === 'AUTO' && s.selected]}><Text style={s.body}>Để hệ thống ghép nhân viên phù hợp</Text></Pressable>
         {replaceStaff && <Text style={s.error}>Nhân viên trước chưa nhận lịch. Chọn người khác hoặc để hệ thống ghép; dịch vụ cũ vẫn được giữ.</Text>}
         {form.mode !== 'AUTO' && (!address || form.timeIssue ? <Text style={s.small}>Chọn địa chỉ và giờ hợp lệ để kiểm tra nhân viên.</Text>
-          : !form.quote ? <Text style={s.small}>{form.answersIssue ? 'Bổ sung thông tin dịch vụ ở trên để kiểm tra lịch nhân viên.' : form.quoteError ? 'Chưa kiểm tra được lịch do chưa có báo giá hợp lệ.' : 'Đang kiểm tra thời lượng dịch vụ…'}</Text> : form.staffError ? <Pressable accessibilityRole="button" style={s.option} onPress={form.retry}><Text style={s.error}>{form.staffError} • Thử lại</Text></Pressable> : !form.candidates ? <ActivityIndicator color="#00875F" /> : form.mode === 'KEEP' ? <Text style={form.staffAvailable ? s.link : s.error}>{form.staffAvailable ? 'Nhân viên cũ phù hợp giờ đã chọn.' : 'Nhân viên cũ không rảnh hoặc không đáp ứng lịch đã chọn. Vui lòng chọn nhân viên khác hoặc để hệ thống ghép.'}</Text> : <>
-          {form.candidates.length === 0 && <Text style={s.small}>Chưa có nhân viên phù hợp. Bạn có thể đổi giờ hoặc để hệ thống ghép.</Text>}
-          {form.candidates.filter(person => String(person.id) !== form.draft.previousStaffId).map(person => <Pressable disabled={saving} key={String(person.id)} style={[s.option, form.staffId === String(person.id) && s.selected]} onPress={() => form.setStaffId(String(person.id))}><Text style={s.body}>{String(person.fullName)} {form.staffId === String(person.id) ? '✓' : ''}</Text></Pressable>)}
-        </>)}
+          : !form.quote ? <Text style={s.small}>{form.answersIssue ? 'Bổ sung thông tin dịch vụ ở trên để kiểm tra lịch nhân viên.' : form.quoteError ? 'Chưa kiểm tra được lịch do chưa có báo giá hợp lệ.' : 'Đang kiểm tra thời lượng dịch vụ…'}</Text> : form.staffError ? <Pressable accessibilityRole="button" style={s.option} onPress={form.retry}><Text style={s.error}>{form.staffError} • Thử lại</Text></Pressable> : !form.candidates ? <ActivityIndicator color="#00875F" /> : form.mode === 'KEEP' ? <Text style={form.staffAvailable ? s.link : s.error}>{form.staffAvailable ? 'Nhân viên cũ phù hợp giờ đã chọn.' : 'Nhân viên cũ không rảnh hoặc không đáp ứng lịch đã chọn. Vui lòng chọn nhân viên khác hoặc để hệ thống ghép.'}</Text> : <RebookStaffCarousel candidates={form.candidates} excludedStaffId={form.draft.previousStaffId} selectedStaffId={form.staffId} disabled={saving} onSelect={form.setStaffId} />)}
         {form.mode !== 'AUTO' && <Text style={s.small}>Nhân viên có tối đa 5 phút để nhận lịch. Hết giờ, bạn có thể chọn lại hoặc để hệ thống ghép.</Text>}
       </View>
       <View style={s.card}><View style={s.row}><Text style={s.title}>3. Dịch vụ bổ sung</Text><Pressable accessibilityRole="button" style={s.smallButton} disabled={saving} onPress={() => setExtrasOpen(value => !value)}><Text style={s.link}>{extrasOpen ? 'Thu gọn' : 'Chỉnh sửa'}</Text></Pressable></View>
         {!form.addOnIds.length && !form.relatedServiceIds.length && <Text style={s.small}>Chưa chọn dịch vụ bổ sung.</Text>}
         {form.addOnIds.map(id => {
           const unavailable = form.unavailableAddOns.includes(id);
-          const name = detail.addOns.find(item => String(item.id) === id)?.name || source.addOns.find(item => item.addOnId === id)?.addOnName || 'Dịch vụ bổ sung #' + id;
-          return <View key={id} style={s.row}><Text style={unavailable ? s.error : s.body}>{name}{unavailable ? ' · Đã ngừng cung cấp' : ''}</Text>
+          const catalogAddOn = detail.addOns.find(item => String(item.id) === id);
+          const name = catalogAddOn?.name || source.addOns.find(item => item.addOnId === id)?.addOnName || 'Dịch vụ bổ sung #' + id;
+          const thumb = remoteImageSource(catalogAddOn?.imageUrl);
+          return <View key={id} style={s.row}>
+            <View style={s.addOnSelectedInfo}>
+              {thumb ? <Image source={thumb} style={s.addOnSelectedThumb} accessibilityIgnoresInvertColors />
+                : <View style={[s.addOnSelectedThumb, s.addOnThumbFallback]}><IconSymbol name="sparkle" size={14} color="#00875F" /></View>}
+              <Text style={[unavailable ? s.error : s.body, s.addOnLabel]}>{name}{unavailable ? ' · Đã ngừng cung cấp' : ''}</Text>
+            </View>
             <Pressable accessibilityRole="button" accessibilityLabel={`Bỏ ${name}`} style={s.smallButton} disabled={saving}
               onPress={() => form.setAddOnIds(form.addOnIds.filter(item => item !== id))}><Text style={s.link}>Bỏ</Text></Pressable>
           </View>;
@@ -275,7 +279,14 @@ function RebookContent({ source, detail, replaceStaff }: { source: ConnectedBook
               onPress={() => form.setRelatedServiceIds(form.relatedServiceIds.filter(item => item !== id))}><Text style={s.link}>Bỏ</Text></Pressable>
           </View>;
         })}
-        {extrasOpen && detail.addOns.map(add => { const id = String(add.id), selected = form.addOnIds.includes(id); return <Pressable disabled={saving} key={id} style={[s.option, selected && s.selected]} onPress={() => form.setAddOnIds(selected ? form.addOnIds.filter(value => value !== id) : [...form.addOnIds, id])}><Text style={s.body}>{selected ? '✓ ' : '+ '}{add.name} • {formatVND(add.price)} • +{add.extraDurationMinutes} phút</Text></Pressable>; })}
+        {extrasOpen && detail.addOns.map(add => {
+          const id = String(add.id), selected = form.addOnIds.includes(id), thumb = remoteImageSource(add.imageUrl);
+          return <Pressable disabled={saving} key={id} style={[s.option, s.addOnOption, selected && s.selected]} onPress={() => form.setAddOnIds(selected ? form.addOnIds.filter(value => value !== id) : [...form.addOnIds, id])}>
+            {thumb ? <Image source={thumb} style={s.addOnThumb} accessibilityIgnoresInvertColors />
+              : <View style={[s.addOnThumb, s.addOnThumbFallback]}><IconSymbol name="sparkle" size={16} color="#00875F" /></View>}
+            <Text style={[s.body, s.addOnLabel]}>{selected ? '✓ ' : '+ '}{add.name} • {formatVND(add.price)} • +{add.extraDurationMinutes} phút</Text>
+          </Pressable>;
+        })}
         {extrasOpen && detail.addOns.length === 0 && <Text style={s.small}>Dịch vụ này chưa có addon.</Text>}
       </View>
       <View style={s.card} pointerEvents={saving ? 'none' : 'auto'}>
@@ -359,6 +370,12 @@ const s = StyleSheet.create({
   heading: { fontSize: 21, fontWeight: '800', color: '#064E3B' }, content: { padding: 16, gap: 14, paddingBottom: 24 }, card: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#DCE8E2', borderRadius: 16, padding: 16, gap: 12 },
   title: { fontSize: 16, fontWeight: '700', color: '#163A2C', flexShrink: 1 }, body: { fontSize: 14, lineHeight: 21, color: '#334155', flexShrink: 1 }, small: { fontSize: 12, lineHeight: 19, color: '#64748B' },
   option: { padding: 13, borderRadius: 11, borderWidth: 1, borderColor: '#DBE5DF', backgroundColor: '#fff' }, selected: { backgroundColor: '#ECFDF5', borderColor: '#00A675' }, disabled: { opacity: 0.45 },
+  addOnOption: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10 },
+  addOnThumb: { width: 42, height: 42, borderRadius: 9, backgroundColor: '#F1F5F9', flexShrink: 0 },
+  addOnSelectedInfo: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, minWidth: 0 },
+  addOnSelectedThumb: { width: 32, height: 32, borderRadius: 7, backgroundColor: '#F1F5F9', flexShrink: 0 },
+  addOnThumbFallback: { backgroundColor: '#ECFDF5', borderWidth: 1, borderColor: '#D1FAE5', alignItems: 'center', justifyContent: 'center' },
+  addOnLabel: { flex: 1 },
   smallButton: { paddingHorizontal: 10, paddingVertical: 7, borderRadius: 8, borderWidth: 1, borderColor: '#A7F3D0', backgroundColor: '#F0FDF8' },
   paymentOption: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 3 },
   link: { color: '#00875F', fontWeight: '700', fontSize: 13 }, error: { color: '#B91C1C', lineHeight: 21 }, total: { maxWidth: '55%', textAlign: 'right', fontSize: 20, color: '#00875F', fontWeight: '800' }, row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }, wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

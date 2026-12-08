@@ -15,6 +15,7 @@ export type NotificationDestination =
   | { pathname: '/call/[id]'; params: { id: string } }
   | { pathname: '/chat/[id]'; params: { id: string } }
   | { pathname: '/staff/wallet' }
+  | { pathname: '/staff/(tabs)/community' | '/(tabs)/services' }
   | { pathname: '/staff/job-detail'; params: { id: string } }
   | { pathname: '/booking/[id]'; params: { id: string } };
 export type NotificationTargetResult =

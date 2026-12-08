@@ -6,7 +6,7 @@ const file = new URL('../src/utils/booking-payment-intent.ts', import.meta.url);
 const source = ts.transpileModule(readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
 const module = { exports: {} };
 new Function('module', 'exports', source)(module, module.exports);
-const { prepareBookingQr } = module.exports;
+const { confirmedPayment, prepareBookingQr, walletBalanceRejected } = module.exports;
 const booking = { id: '91', status: 'AWAITING_PAYMENT', paymentMethod: 'BANK_TRANSFER_QR' };
 const intent = { id: 2000000000091, bookingId: 91, status: 'PENDING', qrCode: 'test-only-provider-payload', amount: 2500, amountReceived: 0, expiresAt: new Date(Date.now() + 60000).toISOString() };
 const calls = [];
@@ -38,12 +38,21 @@ await prepareBookingQr(booking, null, request, controller.signal);
 assert.equal(calls[0][4], controller.signal);
 for (const [screen, persisted] of [['new', 'created'], ['rebook', 'saved']]) {
   const screenCode = readFileSync(new URL(`../src/app/booking/${screen}.tsx`, import.meta.url), 'utf8');
-  const guard = `if (bookingRequiresPayment(${persisted}.status) && ${persisted}.paymentMethod === 'BANK_TRANSFER_QR')`;
+  const guard = `if (bookingRequiresPayment(${persisted}.status))`;
   const start = screenCode.indexOf(guard);
-  assert.ok(start >= 0, `${screen} branches on the persisted QR booking`);
-  const firstRoute = screenCode.slice(start).match(/router\.replace\(\{ pathname: '([^']+)'/);
-  assert.equal(firstRoute?.[1], '/booking/payment', `${screen} opens payment before any waiting or success screen`);
+  assert.ok(start >= 0, `${screen} branches on any persisted booking awaiting payment`);
+  const route = screenCode.slice(start).match(/router\.replace\([^\r\n]+/);
+  assert.equal(route?.[0], `router.replace({ pathname: '/booking/payment', params: { ...params, method: ${persisted}.paymentMethod } });`,
+    `${screen} opens wallet or QR payment before any waiting or success screen`);
   const celebration = screen === 'new' ? 'setBookingCelebration({ code:' : 'setCelebration({ code:';
   assert.ok(start < screenCode.indexOf(celebration), `${screen} routes QR before starting the celebration`);
 }
-console.log('Auto QR checks passed: create on entry, reuse/recover one intent, no automatic wallet debit, terminal-state guard and provider errors.');
+for (const status of ['AWAITING_PAYMENT', 'CANCELLED', 'NO_STAFF_FOUND', 'REFUNDING', 'REFUNDED']) {
+  assert.equal(confirmedPayment({ status, paymentStatus: 'PAID' }), false, `No success effect for ${status}`);
+}
+assert.equal(confirmedPayment({ status: 'STAFF_ASSIGNED', paymentStatus: 'PENDING' }), false);
+assert.equal(confirmedPayment({ status: 'STAFF_ASSIGNED', paymentStatus: 'PAID' }), true);
+assert.equal(confirmedPayment({ status: 'MATCHING', paymentStatus: 'PAID' }), true);
+assert.equal(walletBalanceRejected(new Error('Số dư ví không đủ. Vui lòng nạp thêm tiền.')), true);
+assert.equal(walletBalanceRejected(new Error('Kết nối quá lâu. Vui lòng thử lại.')), false);
+console.log('Booking payment checks passed: direct wallet and QR routes, persisted QR intent, insufficient wallet balance and confirmed payment states.');

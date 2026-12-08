@@ -16,6 +16,7 @@ export interface ChatMessage {
   evidenceId?: number;
   evidenceBookingId?: number;
   evidenceStage?: 'BEFORE' | 'AFTER';
+  evidenceMimeType?: string;
   isRead: boolean;
   sentAt: string;
 }

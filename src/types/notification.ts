@@ -4,6 +4,7 @@ export type NotificationType =
   | 'BOOKING_CREATED'
   | 'STAFF_ASSIGNED'
   | 'STAFF_ACCEPTED'
+  | 'STAFF_EN_ROUTE'
   | 'STAFF_ARRIVED'
   | 'SERVICE_IN_PROGRESS'
   | 'SERVICE_COMPLETED'
@@ -14,6 +15,10 @@ export type NotificationType =
   | 'NEW_JOB_AVAILABLE'
   | 'SCHEDULE_UPDATE'
   | 'INCOME_UPDATE'
+  | 'REVIEW_RECEIVED'
+  | 'INCIDENT_RESOLVED'
+  | 'INCIDENT_REOPENED'
+  | 'COMMUNITY_UPDATE'
   | 'SYSTEM';
 
 export interface AppNotification {
