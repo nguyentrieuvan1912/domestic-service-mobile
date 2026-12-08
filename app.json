@@ -2,7 +2,7 @@
   "expo": {
     "name": "CleanMaster",
     "slug": "cleanmaster",
-    "version": "1.0.7",
+    "version": "1.0.9",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "cleanmaster",
@@ -16,7 +16,7 @@
       }
     },
     "android": {
-      "versionCode": 8,
+      "versionCode": 10,
       "adaptiveIcon": {
         "backgroundColor": "#E9FBF5",
         "foregroundImage": "./assets/images/android-icon-foreground.png",

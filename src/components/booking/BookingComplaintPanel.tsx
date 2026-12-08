@@ -9,6 +9,7 @@ import {
 } from '@/api/bookingComplaints';
 import { CommunityMediaGallery, CommunityMediaViewer, type DisplayMedia } from '@/components/community/CommunityMediaGallery';
 import type { ConnectedBooking } from '@/data/connectedBookings';
+import { BookingIncidentConversations } from './BookingIncidentConversations';
 
 type Incident = { id: number; reason: string; status: string; attachments?: ComplaintAttachment[] };
 type Voucher = { code: string; description: string; expires_at: string; used_count: number; booking_id: number };
@@ -138,6 +139,7 @@ export function BookingComplaintPanel({ booking }: { booking: ConnectedBooking }
         <Text style={styles.note}>{item.reason}</Text>
         <CommunityMediaGallery compact media={(item.attachments ?? []).map(file => ({ type: file.type, uri: file.url }))} onOpen={openMedia} />
       </View>)}
+      <BookingIncidentConversations bookingId={booking.id} />
       <Pressable accessibilityRole="button" disabled={busy || picking} onPress={() => setOpen(value => !value)} style={styles.toggle}>
         <Text style={styles.toggleText}>{open ? 'Thu gọn' : 'Gửi khiếu nại cho admin'}</Text>
       </Pressable>
@@ -161,7 +163,7 @@ export function BookingComplaintPanel({ booking }: { booking: ConnectedBooking }
           value={reason} onChangeText={value => edit(() => setReason(value))} style={styles.input} />
         <View style={styles.group}>
           <Text style={styles.label}>Ảnh và video đính kèm</Text>
-          <Text style={styles.note}>Tối đa 3 tệp, tổng 30 MB. Ảnh tối đa 10 MB, video tối đa 20 MB và 2 phút.</Text>
+          <Text style={styles.note}>Ảnh tự chuyển sang JPEG. Tối đa 3 tệp, tổng 30 MB khi gửi. Mỗi ảnh tối đa 10 MB, mỗi video tối đa 20 MB và 2 phút.</Text>
           <Pressable accessibilityRole="button" disabled={busy || picking || files.length >= MAX_COMPLAINT_ATTACHMENTS}
             onPress={() => void choose()} style={styles.attach}>
             <Text style={styles.link}>{picking ? 'Đang chọn…' : `Thêm ảnh hoặc video (${files.length}/${MAX_COMPLAINT_ATTACHMENTS})`}</Text>
