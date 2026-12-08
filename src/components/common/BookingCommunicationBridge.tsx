@@ -9,7 +9,7 @@ import { supportsNativeCalls, type IncomingBookingCall } from '@/api/bookingCall
 import { NotificationRepository } from '@/data/connectedNotifications';
 
 export function BookingCommunicationBridge() {
-  const { currentUser } = useAuth();
+  const { currentUser, accessToken } = useAuth();
   const router = useRouter();
   const path = usePathname();
   const currentPath = useRef(path);
@@ -27,17 +27,24 @@ export function BookingCommunicationBridge() {
     void NotificationRepository.load(actor, controller.signal).then(() => {
       if (controller.signal.aborted || owner !== operationSession()?.token) return;
       const target = NotificationRepository.resolveTarget(actor, tappedNotificationId);
-      router.push(target.kind === 'AVAILABLE' ? target.destination : '/notifications');
+      if (target.kind === 'AVAILABLE') {
+        router.push(target.destination);
+        void NotificationRepository.markRead(actor, tappedNotificationId).catch(() => {});
+      } else if (target.kind === 'DETAIL_ONLY') {
+        router.push({ pathname: '/notifications/[id]', params: { id: tappedNotificationId } });
+      } else {
+        router.push('/notifications');
+      }
     }).catch(() => {
       if (!controller.signal.aborted && owner === operationSession()?.token) router.push('/notifications');
     }).finally(() => {
       if (!controller.signal.aborted) setTappedNotificationId(null);
     });
     return () => controller.abort();
-  }, [onAuthScreen, tappedNotificationId, userId, role, router]);
+  }, [onAuthScreen, tappedNotificationId, userId, role, accessToken, router]);
 
   useEffect(() => {
-    if (!userId || (role !== 'STAFF' && role !== 'CUSTOMER')) return;
+    if (!accessToken || !userId || (role !== 'STAFF' && role !== 'CUSTOMER')) return;
     const abort = new AbortController();
     const owner = operationSession()?.token;
     const canCall = supportsNativeCalls();
@@ -66,7 +73,7 @@ export function BookingCommunicationBridge() {
     let remove: (() => void) | undefined;
     let registered = false;
     let registering = false;
-    const register = async () => {
+    const register = async (devicePushToken?: import('expo-notifications').DevicePushToken) => {
       if (registered || registering || Platform.OS === 'web' || isRunningInExpoGo()) return;
       // Importing notifications without its native dependency can trigger a fatal Metro error.
       if (!requireOptionalNativeModule('ExpoApplication')) return;
@@ -100,8 +107,13 @@ export function BookingCommunicationBridge() {
         });
         const receiveListener = notifications.addNotificationReceivedListener(notification => {
           if (isCall(notification.request.content.data || {})) void poll();
+          if (ownsSession()) void NotificationRepository.load({ userId, role }, abort.signal).catch(() => {});
         });
-        remove = () => { responseListener.remove(); receiveListener.remove(); };
+        const tokenListener = notifications.addPushTokenListener(deviceToken => {
+          registered = false;
+          void register(deviceToken).catch(() => {});
+        });
+        remove = () => { responseListener.remove(); receiveListener.remove(); tokenListener.remove(); };
         const response = await notifications.getLastNotificationResponseAsync();
         if (response && ownsSession()) {
           captureTap(response.notification.request.content.data || {});
@@ -112,7 +124,7 @@ export function BookingCommunicationBridge() {
         let permission = await notifications.getPermissionsAsync();
         if (!permission.granted && ownsSession()) permission = await notifications.requestPermissionsAsync();
         if (!permission.granted || !ownsSession()) return;
-        const token = (await notifications.getExpoPushTokenAsync({ projectId })).data;
+        const token = (await notifications.getExpoPushTokenAsync({ projectId, devicePushToken })).data;
         if (ownsSession()) {
           await operationRequest('identity', '/push/devices', 'POST', { token, platform: Platform.OS }, abort.signal);
           registered = true;
@@ -134,6 +146,6 @@ export function BookingCommunicationBridge() {
       subscription.remove();
       remove?.();
     };
-  }, [userId, role, router]);
+  }, [userId, role, accessToken, router]);
   return null;
 }

@@ -300,8 +300,17 @@ function ConnectedNewBooking({ catalog, addresses, retryBooking, aiDraft, addres
           modeAOptionsScroll.current?.scrollTo({ y: 0 });
           return;
         }
-        const issue = questionnaireIssue;
-        if(issue){setSubmitError(issue);if(selectedMode==='MODE_A'){setQuestionIndex(0);setQuestionWizardOpen(true);}else{setServiceSetupIndex(0);Alert.alert('Hoàn tất nhu cầu dịch vụ',issue);}return;}
+        if (questionnaireIssue) {
+          if (selectedMode === 'MODE_A') {
+            const firstInvalid = followUpFields.findIndex(field => serviceAnswersIssue([field], answers));
+            openFollowUpQuestions(Math.max(0, firstInvalid));
+          } else {
+            setSubmitError(questionnaireIssue);
+            setServiceSetupIndex(0);
+            Alert.alert('Hoàn tất nhu cầu dịch vụ', questionnaireIssue);
+          }
+          return;
+        }
       }
       if((selectedMode==='MODE_A'&&currentStep>=1)||(selectedMode==='MODE_B'&&currentStep>=3)){
         if(!validateBookingTiming())return;
@@ -476,6 +485,15 @@ function ConnectedNewBooking({ catalog, addresses, retryBooking, aiDraft, addres
   const followUpFields = questionSteps.map(step => step.field);
   const modeAAreaIssue = serviceAnswersIssue(modeAAreaFields, answers);
   const modeAFollowUpIssue = serviceAnswersIssue(followUpFields, answers);
+  const openFollowUpQuestions = (index = 0) => {
+    setSubmitError('');
+    setQuestionIndex(index);
+    setQuestionWizardOpen(true);
+  };
+  const updateFollowUpAnswers = (next: Record<string, unknown>) => {
+    setAnswers(next);
+    setSubmitError('');
+  };
   const [unitQuantity,setUnitQuantity]=useState(() => Math.max(1, Math.min(100, Math.trunc(Number(ai?.quantity || params.quantity || retry?.quantity || configuration.acQuantity || 1) || 1))));
   const quantity=serviceDetail?.service.priceUnit==='ITEM'?unitQuantity:1;
   const quoteBody = { quantity,configuration:service.id===configuredServiceId?{...configuration,...('acQuantity' in configuration?{acQuantity:quantity}:{})}:{},serviceId:service.id, packageId:actualPackage?.id, requiredStaffCount: selectedMode === 'MODE_A' ? 1 : requiredStaffCount, addOnIds:selectedAddOnIds, relatedServiceIds:selectedRelatedServiceIds, promotionCode:selectedPromoCode, answers };
@@ -599,12 +617,11 @@ function ConnectedNewBooking({ catalog, addresses, retryBooking, aiDraft, addres
       const created = bookingView(raw);
       setCreatedBooking(created);
       const params = { id: created.id };
-      if (bookingRequiresPayment(created.status) && created.paymentMethod === 'BANK_TRANSFER_QR') {
-        router.replace({ pathname: '/booking/payment', params: { ...params, method: 'BANK_TRANSFER_QR' } });
+      if (bookingRequiresPayment(created.status)) {
+        router.replace({ pathname: '/booking/payment', params: { ...params, method: created.paymentMethod } });
       } else {
         const goNext = () => {
-          if (bookingRequiresPayment(created.status)) router.replace({ pathname: '/booking/payment', params });
-          else if (selectedMode === 'MODE_A') router.replace({ pathname: '/booking/waiting', params });
+          if (selectedMode === 'MODE_A') router.replace({ pathname: '/booking/waiting', params });
           else setCurrentStep(6);
         };
         setBookingCelebration({ code: created.bookingCode, next: goNext });
@@ -862,7 +879,7 @@ function ConnectedNewBooking({ catalog, addresses, retryBooking, aiDraft, addres
   if(questionWizardOpen && serviceDetail && questionSteps.length>0) {
     return <ServiceSetupWizard detail={serviceDetail} steps={questionSteps} index={questionIndex}
       answers={answers} packageId={selectedPackageId} quantity={unitQuantity} staffCount={1}
-      setAnswers={setAnswers} setQuantity={setUnitQuantity} setStaffCount={setRequiredStaffCount} setPackage={setSelectedPackageId}
+      setAnswers={updateFollowUpAnswers} setQuantity={setUnitQuantity} setStaffCount={setRequiredStaffCount} setPackage={setSelectedPackageId}
       setIndex={setQuestionIndex} back={handleBack} complete={()=>setQuestionWizardOpen(false)} nextSection="Gói dịch vụ và công việc thêm" />;
   }
 
@@ -1661,7 +1678,7 @@ function ConnectedNewBooking({ catalog, addresses, retryBooking, aiDraft, addres
                   {questionSteps.length>0 && <View style={styles.summaryDetailCard}>
                     <Text style={styles.sectionHeaderTitle}>Yêu cầu riêng cho dịch vụ</Text>
                     <Text style={styles.stepSubtitleNote}>Chúng tôi sẽ hướng dẫn bạn chọn từng thông tin trên một màn hình riêng.</Text>
-                    <Pressable accessibilityRole="button" style={styles.ctaPrimaryBtn} onPress={()=>{setQuestionIndex(0);setQuestionWizardOpen(true);}}><LinearGradient colors={BrandColors.primaryGradient} style={styles.gradientBtn}><Text style={styles.ctaPrimaryText}>{modeAFollowUpIssue?'Bắt đầu chọn thông tin →':'Xem lại / Chỉnh sửa thông tin →'}</Text></LinearGradient></Pressable>
+                    <Pressable accessibilityRole="button" style={styles.ctaPrimaryBtn} onPress={() => openFollowUpQuestions()}><LinearGradient colors={BrandColors.primaryGradient} style={styles.gradientBtn}><Text style={styles.ctaPrimaryText}>{modeAFollowUpIssue?'Bắt đầu chọn thông tin →':'Xem lại / Chỉnh sửa thông tin →'}</Text></LinearGradient></Pressable>
                     {!modeAFollowUpIssue && <View style={{ marginTop: 12 }}><ServiceAnswersSummary fields={followUpFields} values={answers} /></View>}
                   </View>}
                   {staffLoading&&<Text style={styles.stepSubtitleNote}>Đang kiểm tra lại toàn bộ thời lượng…</Text>}

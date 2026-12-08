@@ -1,6 +1,15 @@
 export type BookingQrIntent = { id: number; bookingId?: number | null; amount: number; amountReceived: number; status: string; qrCode: string | null; accountNumber: string | null; accountName: string | null; bankBin?: string | null; description: string; expiresAt: string };
 type Request = <T>(service: string, path: string, method?: string, body?: unknown, signal?: AbortSignal) => Promise<T>;
 
+export function confirmedPayment(booking: { status: string; paymentStatus: string }): boolean {
+  return booking.paymentStatus === 'PAID'
+    && ['PENDING', 'MATCHING', 'STAFF_ASSIGNED', 'ASSIGNED', 'ACCEPTED', 'CONFIRMED', 'IN_PROGRESS', 'COMPLETED'].includes(booking.status);
+}
+
+export function walletBalanceRejected(error: unknown): boolean {
+  return error instanceof Error && error.message === 'Số dư ví không đủ. Vui lòng nạp thêm tiền.';
+}
+
 export function needsBookingQr(intent: BookingQrIntent | null, now = Date.now()): boolean {
   return !intent || intent.status === 'CREATING'
     || (intent.amountReceived === 0 && intent.status !== 'PAID'

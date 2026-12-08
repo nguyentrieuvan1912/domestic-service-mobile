@@ -45,7 +45,7 @@ export function getNotificationGroup(notification: AppNotification): Notificatio
     return 'SYSTEM';
   }
   if (notification.type === 'PROMOTION') return 'PROMOTION';
-  if (['STAFF_ASSIGNED', 'STAFF_ACCEPTED', 'STAFF_ARRIVED'].includes(notification.type)) return 'STAFF';
+  if (['STAFF_ASSIGNED', 'STAFF_ACCEPTED', 'STAFF_EN_ROUTE', 'STAFF_ARRIVED'].includes(notification.type)) return 'STAFF';
   if (['BOOKING_CREATED', 'BOOKING_CANCELLED', 'SERVICE_IN_PROGRESS', 'SERVICE_COMPLETED'].includes(notification.type)) return 'BOOKING';
   return 'SYSTEM';
 }

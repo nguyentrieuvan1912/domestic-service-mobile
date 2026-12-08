@@ -1,4 +1,5 @@
 import { JobEvidencePanel } from '@/components/staff/JobEvidencePanel';
+import { StaffBookingCancellation } from '@/components/staff/StaffBookingCancellation';
 import { remoteImageSource } from '@/utils/image-source';
 import React, { useState, useEffect, useRef } from 'react';
 import {
@@ -44,7 +45,9 @@ function StaffJobDetailContent() {
   const [detailError, setDetailError] = useState('');
   const [detailAttempt, setDetailAttempt] = useState(0);
   const [claimBusy, setClaimBusy] = useState(false);
+  const [showCancellation, setShowCancellation] = useState(false);
   const [evidenceReady, setEvidenceReady] = useState(false);
+  const [evidenceBusy, setEvidenceBusy] = useState(false);
   const [completedCelebration, setCompletedCelebration] = useState(false);
   useEffect(() => setEvidenceReady(false), [id]);
   const claiming = useRef(false);
@@ -186,7 +189,7 @@ function StaffJobDetailContent() {
     } else if (assignment.status === 'EN_ROUTE') {
       Alert.alert(
         'Đã đến nơi',
-        'Bạn đã đến nơi và gặp gia chủ. Hãy chụp lại hiện trạng TRƯỚC khi dọn dẹp và ảnh SAU khi làm xong. Trước khi hoàn thành, cần gửi ít nhất 1 ảnh trước và 1 ảnh sau để nghiệm thu; ảnh sẽ tự động được lưu vào đơn và gửi vào chat với khách hàng.',
+        'Hãy lưu ảnh hoặc video hiện trạng trước và sau khi làm. Mỗi mục cần ít nhất một tệp để nghiệm thu. Tệp tải lên được lưu vào đơn và gửi vào chat với khách hàng.',
         [
           { text: 'Chưa' },
           {
@@ -201,10 +204,11 @@ function StaffJobDetailContent() {
         ]
       );
     } else if (assignment.status === 'IN_PROGRESS') {
-      if (!evidenceReady) { Alert.alert('Chưa đủ ảnh minh chứng', 'Vui lòng gửi tối thiểu 1 ảnh TRƯỚC và 1 ảnh SAU ở phần Ảnh minh chứng & nghiệm thu. Ảnh phải được lưu vào đơn và gửi vào chat trước khi hoàn thành.'); return; }
+      if (evidenceBusy) return;
+      if (!evidenceReady) { Alert.alert('Chưa đủ minh chứng', 'Hãy tải ít nhất một ảnh hoặc video trong mỗi mục Trước và Sau.'); return; }
       Alert.alert(
         assignment.paymentMethod === 'CASH' ? 'Bạn đã thu tiền khách chưa?' : 'Nghiệm thu & Hoàn thành',
-        assignment.paymentMethod === 'CASH' ? `Xác nhận đã thu đủ ${new Intl.NumberFormat('vi-VN').format(assignment.cashCollectionAmount ?? assignment.totalCustomerPaid)}đ cho phần việc của bạn. Khi đơn hoàn tất đủ ảnh trước/sau, hệ thống tự cộng lại 80% phần tiền này vào ví nhân viên.` : 'Xác nhận các hạng mục đã hoàn thành và đã gửi đủ ảnh trước/sau? Hệ thống tự chia 80% tiền dịch vụ cho ví nhân viên khi tất cả nhân viên hoàn thành.',
+        assignment.paymentMethod === 'CASH' ? `Xác nhận đã thu đủ ${new Intl.NumberFormat('vi-VN').format(assignment.cashCollectionAmount ?? assignment.totalCustomerPaid)}đ cho phần việc của bạn. Khi đơn hoàn tất đủ minh chứng trước và sau, hệ thống tự cộng lại 80% phần tiền này vào ví nhân viên.` : 'Xác nhận các hạng mục đã hoàn thành và đã gửi đủ minh chứng trước và sau? Hệ thống tự chia 80% tiền dịch vụ cho ví nhân viên khi tất cả nhân viên hoàn thành.',
         [
           { text: assignment.paymentMethod === 'CASH' ? 'Chưa thu tiền' : 'Kiểm tra lại', style: 'cancel' },
           {
@@ -292,6 +296,13 @@ function StaffJobDetailContent() {
           </View>
         )}
 
+        {(opportunity?.mode === 'A' || assignment?.canCancelSelectedBooking) && (
+          <Pressable accessibilityRole="button" disabled={claimBusy} onPress={() => setShowCancellation(true)}
+            style={{ borderWidth: 1, borderColor: '#FECACA', borderRadius: BorderRadius.md, padding: Spacing.three }}>
+            <Text style={{ color: '#B91C1C', fontWeight: '700', textAlign: 'center' }}>Hủy đơn</Text>
+          </Pressable>
+        )}
+        {showCancellation && <StaffBookingCancellation key={id} bookingId={id} staffId={staffId} onClose={() => setShowCancellation(false)} />}
         {assignment?.status === 'CANCELLED' && <View style={styles.stepperCard}>
           <Text style={[styles.stepperHeader, { color: '#B91C1C' }]}>Đã hủy lời mời / ca làm việc</Text>
           <Text style={{ color: '#475569', lineHeight: 22 }}>{assignment.cancellationReason || 'Ca làm việc đã được hủy.'}</Text>
@@ -369,17 +380,17 @@ function StaffJobDetailContent() {
                     : assignment.status === 'EN_ROUTE'
                     ? 'Hãy chú ý an toàn giao thông. Khi đến nơi, bấm "Đã đến nơi" để xác nhận gặp gia chủ.'
                     : assignment.status === 'IN_PROGRESS'
-                    ? 'Chụp và gửi ảnh trước/sau khi làm việc ở phần minh chứng bên dưới. Cần ít nhất 1 ảnh trước và 1 ảnh sau trước khi nghiệm thu và hoàn thành ca.'
+                    ? 'Tải ảnh và video ngay trong từng mục minh chứng. Có thể xóa tệp trước khi xác nhận nghiệm thu.'
                     : 'Trạng thái hoàn thành đã được lưu. Thu nhập được ghi nhận sau khi quyết toán đơn.'}
                 </Text>
               </View>
             </View>
 
-            {['EN_ROUTE','IN_PROGRESS','COMPLETED'].includes(assignment.status) && <JobEvidencePanel key={assignment.id} bookingId={assignment.id} status={assignment.status} onReadyChange={setEvidenceReady} />}
+            {['EN_ROUTE','IN_PROGRESS','COMPLETED'].includes(assignment.status) && <JobEvidencePanel key={assignment.id} bookingId={assignment.id} status={assignment.status} onReadyChange={setEvidenceReady} onBusyChange={setEvidenceBusy} />}
 
             {/* Action Button for Current Step */}
             {assignment.status !== 'COMPLETED' ? (
-              <Pressable style={styles.primaryActionButton} onPress={handleNextStep}>
+              <Pressable style={[styles.primaryActionButton, evidenceBusy && { opacity: 0.55 }]} disabled={evidenceBusy} onPress={handleNextStep}>
                 <Text style={styles.primaryActionText}>
                   {assignment.status === 'ACCEPTED'
                     ? 'Bắt đầu di chuyển đến nhà khách 🚀'
@@ -555,7 +566,7 @@ function StaffJobDetailContent() {
         visible={completedCelebration}
         variant="complete"
         title="Hoàn thành ca xuất sắc!"
-        subtitle="Đã lưu hoàn thành ca và ảnh minh chứng. Thu nhập sẽ được hệ thống tự động ghi có vào Ví của bạn."
+        subtitle="Đã lưu hoàn thành ca và minh chứng. Thu nhập sẽ được hệ thống tự động ghi có vào Ví của bạn."
         badgeText={assignment ? `Mã đơn: ${assignment.bookingCode}` : undefined}
         actionLabel="Tuyệt vời"
         onDone={() => setCompletedCelebration(false)}

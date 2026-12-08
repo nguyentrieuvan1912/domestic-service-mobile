@@ -61,6 +61,7 @@ export interface OpenOpportunity extends StaffJobOrderDetails {
 }
 
 export interface AcceptedAssignment extends StaffJobOrderDetails {
+  canCancelSelectedBooking?: boolean;
   cancellationReason?: string;
   responseTimedOut?: boolean;
   bookingStatus?: string;

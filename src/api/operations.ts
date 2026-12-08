@@ -38,8 +38,8 @@ export async function operationRequest<T>(service: string, path: string, method 
       && /^\/conversations\/\d+\/messages$/.test(path);
     const isVoice = service === 'ai-assistant' && method === 'POST' && path === '/voice/transcriptions';
     const multipart = body instanceof FormData;
-    const isComplaintUpload = multipart && service === 'booking' && method === 'POST' && /^\/bookings\/\d+\/incidents$/.test(path);
-    const timeout = setTimeout(abort, isComplaintUpload ? 300000 : isAiMessage ? 180000 : isVoice ? 65000 : 20000);
+    const isBookingUpload = multipart && service === 'booking' && method === 'POST' && /^\/bookings\/\d+\/(incidents|evidence)$/.test(path);
+    const timeout = setTimeout(abort, isBookingUpload ? 300000 : isAiMessage ? 180000 : isVoice ? 65000 : 20000);
     try {
       const response = await fetch(`${API_BASE_URL}/api/v1/${service}${path}`, {
         method, signal: controller.signal,
