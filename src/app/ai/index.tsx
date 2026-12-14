@@ -27,8 +27,11 @@ import { useAiChatVoice } from '@/hooks/useAiChatVoice';
 import { AIMessage, AISuggestion } from '@/types/ai';
 
 type StoredMessage = Omit<AIMessage, 'id' | 'conversationId'> & { id: number; conversationId: number };
+const MIN_REPLY_MS = 2000;
 
 const QUICK_PROMPTS = [
+  'Đặt lại dịch vụ gần nhất đã hoàn thành',
+  'Tôi đã đặt những dịch vụ nào?',
   'Tôi muốn vệ sinh 3 máy lạnh vào chiều thứ bảy',
   'Tìm bảo mẫu trông bé 2 tuổi bán thời gian',
   'Nhà 70m2 nên đặt gói dọn dẹp nào?',
@@ -120,6 +123,11 @@ export default function AIAssistantScreen() {
   const [error,setError]=useState('');
   const requestRef=useRef<{text:string;key:string}|null>(null);
   const sendingRef = useRef(false);
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
   const scrollAfterSend = useRef(false);
   useEffect(() => {
     if (!scrollAfterSend.current) return;
@@ -170,6 +178,7 @@ export default function AIAssistantScreen() {
     voice.clearNotice();
     void voice.stopSpeaking();
     sendingRef.current = true;
+    const revealAt = Date.now() + MIN_REPLY_MS;
     if (requestRef.current?.text !== text) {
       requestRef.current = { text, key: 'ai-' + Date.now() + '-' + Math.random().toString(36).slice(2) };
     }
@@ -188,8 +197,11 @@ export default function AIAssistantScreen() {
     try {
       let id=conversationId;
       if(!id){const created=await operationRequest<{id:number}>('ai-assistant','/conversations','POST');id=String(created.id);setConversationId(id);}
-      const result = await operationRequest<{ messages?: StoredMessage[]; bookingDraft?: AiBookingDraft }>(
+      const result = await operationRequest<{ messages?: StoredMessage[]; bookingDraft?: AiBookingDraft; paymentBookingId?: string }>(
         'ai-assistant', '/conversations/'+id+'/messages', 'POST', { content: text, clientKey: key });
+      const remaining = revealAt - Date.now();
+      if (remaining > 0) await new Promise<void>(resolve => setTimeout(resolve, remaining));
+      if (!mounted.current) return;
       scrollAfterSend.current = true;
       refreshDraftPanel(id, String(currentCustomer.id), result.bookingDraft);
       if (result.messages?.some(message => message.role === 'ASSISTANT')) {
@@ -200,6 +212,9 @@ export default function AIAssistantScreen() {
         setMessages(mapMessages(rows));
       }
       requestRef.current = null;
+      if (result.paymentBookingId && /^\d+$/.test(result.paymentBookingId)) {
+        router.push({ pathname: '/booking/payment', params: { id: result.paymentBookingId } });
+      }
     } catch (e) {
       replaceInput(text);
       setError(e instanceof Error ? e.message : 'Chưa nhận được phản hồi AI.');
@@ -211,6 +226,15 @@ export default function AIAssistantScreen() {
 
   const handleSuggestionPress = async (sug: AISuggestion) => {
     if (sendingRef.current || selectingRef.current || clearingHistory.current || voice.isBusy()) return;
+    if (sug.type === 'REBOOK' && /^\d+$/.test(sug.referenceId)) {
+      await sendMessage('Đặt lại đơn #' + sug.referenceId);
+      return;
+    }
+    if (/^\d+$/.test(sug.referenceId) && (sug.type === 'PAY_BOOKING' || sug.type === 'VIEW_BOOKING')) {
+      if (sug.type === 'PAY_BOOKING') router.push({ pathname: '/booking/payment', params: { id: sug.referenceId } });
+      else router.push({ pathname: '/booking/[id]', params: { id: sug.referenceId } });
+      return;
+    }
     if (sug.type === 'PACKAGE' && sug.serviceId && conversationId && currentCustomer) {
       selectingRef.current = true;
       setSelectingSuggestion(true);

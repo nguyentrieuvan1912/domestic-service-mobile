@@ -141,7 +141,7 @@ export function BookingComplaintPanel({ booking }: { booking: ConnectedBooking }
       </View>)}
       <BookingIncidentConversations bookingId={booking.id} />
       <Pressable accessibilityRole="button" disabled={busy || picking} onPress={() => setOpen(value => !value)} style={styles.toggle}>
-        <Text style={styles.toggleText}>{open ? 'Thu gọn' : 'Gửi khiếu nại cho admin'}</Text>
+        <Text style={styles.toggleText}>{open ? 'Thu gọn' : 'Gửi khiếu nại'}</Text>
       </Pressable>
       {open && <>
         <Text style={styles.label}>Nhân viên liên quan</Text>
