@@ -101,7 +101,8 @@ export const AIChatBubble: React.FC<AIChatBubbleProps> = ({
                   )}
                   <View style={styles.sugBtn}>
                     <Text style={styles.sugBtnText}>{sug.type === 'PACKAGE' && sug.serviceId
-                      ? 'Chọn gói →' : sug.type === 'SERVICE' ? 'Xem dịch vụ →' : 'Xem ngay →'}</Text>
+                      ? 'Chọn gói →' : sug.type === 'REBOOK' ? 'Đặt lại →' : sug.type === 'PAY_BOOKING' ? 'Thanh toán →'
+                        : sug.type === 'VIEW_BOOKING' ? 'Xem đơn →' : sug.type === 'SERVICE' ? 'Xem dịch vụ →' : 'Xem ngay →'}</Text>
                   </View>
                 </View>
               </Pressable>

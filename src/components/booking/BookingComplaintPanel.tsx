@@ -141,7 +141,7 @@ export function BookingComplaintPanel({ booking }: { booking: ConnectedBooking }
       </View>)}
       <BookingIncidentConversations bookingId={booking.id} />
       <Pressable accessibilityRole="button" disabled={busy || picking} onPress={() => setOpen(value => !value)} style={styles.toggle}>
-        <Text style={styles.toggleText}>{open ? 'Thu gọn' : 'Gửi khiếu nại cho admin'}</Text>
+        <Text style={styles.toggleText}>{open ? 'Thu gọn' : 'Gửi khiếu nại'}</Text>
       </Pressable>
       {open && <>
         <Text style={styles.label}>Nhân viên liên quan</Text>
@@ -192,7 +192,7 @@ export function BookingComplaintPanel({ booking }: { booking: ConnectedBooking }
 }
 
 const styles = StyleSheet.create({
-  panel: { marginHorizontal: 16, marginVertical: 12, padding: 16, borderRadius: 16, backgroundColor: '#fff', gap: 12, borderWidth: 1, borderColor: '#e2e8f0' },
+  panel: { marginVertical: 12, padding: 16, borderRadius: 16, backgroundColor: '#fff', gap: 12, borderWidth: 1, borderColor: '#e2e8f0' },
   title: { fontSize: 17, fontWeight: '700' },
   label: { fontWeight: '600' },
   note: { fontSize: 13, lineHeight: 20, color: '#475569' },

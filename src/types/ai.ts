@@ -1,7 +1,7 @@
 export type AIRole = 'USER' | 'ASSISTANT' | 'SYSTEM';
 
 export interface AISuggestion {
-  type: 'SERVICE' | 'PACKAGE' | 'ADDON' | 'PROMOTION' | 'BOOKING_ACTION';
+  type: 'SERVICE' | 'PACKAGE' | 'ADDON' | 'PROMOTION' | 'BOOKING_ACTION' | 'REBOOK' | 'PAY_BOOKING' | 'VIEW_BOOKING';
   referenceId: string;
   title: string;
   subtitle?: string;
