@@ -129,7 +129,7 @@ function StaffProfileContent() {
             <View style={styles.kpiGrid}>
               <View style={styles.kpiItem}>
                 <View style={styles.kpiStarRow}>
-                  <Text style={[styles.kpiValue, { color: colors.text }]}>{profile.reviewCount ? profile.rating.toFixed(2) : staff.initialRating?.toFixed(2) ?? '—'}</Text>
+                  <Text style={[styles.kpiValue, { color: colors.text }]}>{profile.reviewCount ? profile.rating.toFixed(1) : staff.initialRating?.toFixed(1) ?? '—'}</Text>
                   <Text style={styles.kpiStar}>★</Text>
                 </View>
                 <Text style={[styles.kpiLabel, { color: colors.textMuted }]}>{!profile.reviewCount && staff.initialRating != null ? 'Điểm ban đầu' : `${profile.reviewCount} đánh giá`}</Text>

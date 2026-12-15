@@ -65,8 +65,8 @@ import { staffAge, staffAgeLabel } from '@/utils/staff-profile';
 import { customerSlotIssue } from '@/utils/customer-booking-time';
 
 const todayIso = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' });
-const calendarDays = () => Array.from({ length: 7 }, (_,i) => { const d = new Date(todayIso()+'T12:00:00+07:00'); d.setUTCDate(d.getUTCDate()+i); const iso=d.toLocaleDateString('sv-SE',{timeZone:'Asia/Ho_Chi_Minh'}); return { iso, label:d.toLocaleDateString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}), dayName:['CN','T2','T3','T4','T5','T6','T7'][d.getUTCDay()], dateNum:Number(iso.slice(8)), isCurrentMonth:i<7 }; });
-const TIME_SLOTS = Array.from({length:24}, (_,i) => String(8+Math.floor(i/2)).padStart(2,'0') + ':' + (i%2 ? '30' : '00'));
+const calendarDays = () => Array.from({ length: 7 }, (_, i) => { const d = new Date(todayIso() + 'T12:00:00+07:00'); d.setUTCDate(d.getUTCDate() + i); const iso = d.toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }); return { iso, label: d.toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }), dayName: ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'][d.getUTCDay()], dateNum: Number(iso.slice(8)), isCurrentMonth: i < 7 }; });
+const TIME_SLOTS = Array.from({ length: 24 }, (_, i) => String(8 + Math.floor(i / 2)).padStart(2, '0') + ':' + (i % 2 ? '30' : '00'));
 
 export default function NewBookingScreen() {
   const { colors } = useAppTheme();
@@ -119,8 +119,8 @@ export default function NewBookingScreen() {
   const retrySource = retryState.key === retryKey ? retryState.booking : undefined;
   const restoreIssue = retrySource && (
     !addressResource.addresses.some(address => address.id === retrySource.addressId) ? 'Địa chỉ của đơn trước không còn tồn tại. Vui lòng về trang chủ và cập nhật địa chỉ để đặt lại.' :
-    !catalog.services.some(service => service.id === retrySource.serviceId) || !catalog.packages.some(pack => pack.id === retrySource.packageId && pack.serviceId === retrySource.serviceId) ? 'Dịch vụ hoặc gói của đơn trước không còn khả dụng. Vui lòng về trang chủ để chọn dịch vụ khác.' :
-    retrySource.addOns.some(add => !catalog.addOns.some(option => option.id === add.addOnId && option.serviceId === retrySource.serviceId)) ? 'Một dịch vụ bổ sung của đơn trước không còn khả dụng. Vui lòng về trang chủ để đặt lại với lựa chọn mới.' : '');
+      !catalog.services.some(service => service.id === retrySource.serviceId) || !catalog.packages.some(pack => pack.id === retrySource.packageId && pack.serviceId === retrySource.serviceId) ? 'Dịch vụ hoặc gói của đơn trước không còn khả dụng. Vui lòng về trang chủ để chọn dịch vụ khác.' :
+        retrySource.addOns.some(add => !catalog.addOns.some(option => option.id === add.addOnId && option.serviceId === retrySource.serviceId)) ? 'Một dịch vụ bổ sung của đơn trước không còn khả dụng. Vui lòng về trang chủ để đặt lại với lựa chọn mới.' : '');
 
   if (!currentCustomer) {
     return (
@@ -272,29 +272,29 @@ function ConnectedNewBooking({ catalog, addresses, retryBooking, aiDraft, addres
   const [selectedMode, setSelectedMode] = useState<BookingMode | null>(
     ai ? 'MODE_B'
       : retry || params.mode === 'MODE_A'
-      ? 'MODE_A'
-      : params.mode === 'MODE_B'
-      ? 'MODE_B'
-      : params.staffId
-      ? 'MODE_A'
-      : params.serviceId
-      ? 'MODE_B'
-      : null
+        ? 'MODE_A'
+        : params.mode === 'MODE_B'
+          ? 'MODE_B'
+          : params.staffId
+            ? 'MODE_A'
+            : params.serviceId
+              ? 'MODE_B'
+              : null
   );
 
   // Step index
   const [currentStep, setCurrentStep] = useState<number>(retry ? 3 : 0);
-  const [serviceSetupIndex,setServiceSetupIndex]=useState(0);
-  const [questionWizardOpen,setQuestionWizardOpen]=useState(false);
-  const [questionIndex,setQuestionIndex]=useState(0);
+  const [serviceSetupIndex, setServiceSetupIndex] = useState(0);
+  const [questionWizardOpen, setQuestionWizardOpen] = useState(false);
+  const [questionIndex, setQuestionIndex] = useState(0);
   const modeAOptionsScroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
   // Instant & buttery-smooth step transition (eliminates all blinking and delay)
   const triggerStepTransition = (nextStep: number) => {
-    if(saving)return;
+    if (saving) return;
     setFavouritePending(null);
-    if(nextStep>currentStep&&!createdBooking){
-      if ((selectedMode==='MODE_B' && currentStep===0) || (selectedMode==='MODE_A' && currentStep===5)) {
+    if (nextStep > currentStep && !createdBooking) {
+      if ((selectedMode === 'MODE_B' && currentStep === 0) || (selectedMode === 'MODE_A' && currentStep === 5)) {
         if (selectedMode === 'MODE_A' && modeAAreaIssue) {
           setSubmitError(modeAAreaIssue);
           modeAOptionsScroll.current?.scrollTo({ y: 0 });
@@ -312,12 +312,12 @@ function ConnectedNewBooking({ catalog, addresses, retryBooking, aiDraft, addres
           return;
         }
       }
-      if((selectedMode==='MODE_A'&&currentStep>=1)||(selectedMode==='MODE_B'&&currentStep>=3)){
-        if(!validateBookingTiming())return;
+      if ((selectedMode === 'MODE_A' && currentStep >= 1) || (selectedMode === 'MODE_B' && currentStep >= 3)) {
+        if (!validateBookingTiming()) return;
       }
     }
-    if(nextStep<currentStep){if(createdBooking){router.replace(('/booking/'+createdBooking.id) as never);return;}resetLaterSteps(nextStep);}
-    setSubmitError('');setCurrentStep(nextStep);
+    if (nextStep < currentStep) { if (createdBooking) { router.replace(('/booking/' + createdBooking.id) as never); return; } resetLaterSteps(nextStep); }
+    setSubmitError(''); setCurrentStep(nextStep);
   };
 
   // ================= Form States =================
@@ -326,19 +326,19 @@ function ConnectedNewBooking({ catalog, addresses, retryBooking, aiDraft, addres
   );
   const service = catalog.services.find(s => s.id === selectedServiceId) || catalog.services[0];
   const getPackagesByServiceId = (id: string) => catalog.packages.filter(p => p.serviceId === id);
-  const calendarDate=todayIso();
-  const CALENDAR_DAYS = useMemo(()=>calendarDays(),[calendarDate]);
-  const packages = useMemo(() => catalog.packages.filter(p=>p.serviceId===service.id), [catalog.packages,service.id]);
-  const serviceAddOns = useMemo(() => catalog.addOns.filter(p=>p.serviceId===service.id), [catalog.addOns,service.id]);
-  const extraOptions = useMemo(() => buildBookingExtras(service, serviceAddOns, catalog.services, catalog.packages), [service,serviceAddOns,catalog.services,catalog.packages]);
+  const calendarDate = todayIso();
+  const CALENDAR_DAYS = useMemo(() => calendarDays(), [calendarDate]);
+  const packages = useMemo(() => catalog.packages.filter(p => p.serviceId === service.id), [catalog.packages, service.id]);
+  const serviceAddOns = useMemo(() => catalog.addOns.filter(p => p.serviceId === service.id), [catalog.addOns, service.id]);
+  const extraOptions = useMemo(() => buildBookingExtras(service, serviceAddOns, catalog.services, catalog.packages), [service, serviceAddOns, catalog.services, catalog.packages]);
   const [availableStaffs, setAvailableStaffs] = useState<Staff[]>([]);
-  const [staffLoading,setStaffLoading]=useState(false),[staffError,setStaffError]=useState(''),[staffAttempt,setStaffAttempt]=useState(0);
-  const [pickedStaff,setPickedStaff]=useState<Staff>();
-  const [serviceFilters,setServiceFilters]=useState<string[]>(retry ? [retry.serviceId] : []);
-  const [bookingClock,setBookingClock]=useState(Date.now);
-  const bookingActivity=useBookingResume();
-  useEffect(()=>setBookingClock(bookingActivity.now),[bookingActivity.now]);
-  useFocusEffect(useCallback(()=>{setBookingClock(Date.now());const timer=setInterval(()=>{if(AppState.currentState==='active')setBookingClock(Date.now());},30000);return()=>clearInterval(timer);},[]));
+  const [staffLoading, setStaffLoading] = useState(false), [staffError, setStaffError] = useState(''), [staffAttempt, setStaffAttempt] = useState(0);
+  const [pickedStaff, setPickedStaff] = useState<Staff>();
+  const [serviceFilters, setServiceFilters] = useState<string[]>(retry ? [retry.serviceId] : []);
+  const [bookingClock, setBookingClock] = useState(Date.now);
+  const bookingActivity = useBookingResume();
+  useEffect(() => setBookingClock(bookingActivity.now), [bookingActivity.now]);
+  useFocusEffect(useCallback(() => { setBookingClock(Date.now()); const timer = setInterval(() => { if (AppState.currentState === 'active') setBookingClock(Date.now()); }, 30000); return () => clearInterval(timer); }, []));
 
   // Address
   const [selectedAddressId, setSelectedAddressId] = useState<string>(
@@ -363,10 +363,10 @@ function ConnectedNewBooking({ catalog, addresses, retryBooking, aiDraft, addres
   const aiTime = ai?.startsAt?.slice(11, 16);
   const aiDay = ai?.startsAt && aiTime && TIME_SLOTS.includes(aiTime) && Date.parse(ai.startsAt + '+07:00') > Date.now()
     ? CALENDAR_DAYS.find(day => day.iso === ai.startsAt?.slice(0, 10)) : undefined;
-  const [selectedDateStr, setSelectedDateStr] = useState<string>(retry ? new Date(retry.date+'T12:00:00+07:00').toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }) : aiDay?.label || CALENDAR_DAYS[1].label)
-  ; const [selectedDateIso, setSelectedDateIso] = useState(retry?.date || aiDay?.iso || CALENDAR_DAYS[1].iso);
+  const [selectedDateStr, setSelectedDateStr] = useState<string>(retry ? new Date(retry.date + 'T12:00:00+07:00').toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }) : aiDay?.label || CALENDAR_DAYS[1].label)
+    ; const [selectedDateIso, setSelectedDateIso] = useState(retry?.date || aiDay?.iso || CALENDAR_DAYS[1].iso);
   const [selectedTimeSlot, setSelectedTimeSlot] = useState<string>(retry?.time || (aiDay ? aiTime! : ai ? '' : '09:00'));
-  const [discoveryMinutes,setDiscoveryMinutes]=useState(retry?.durationMinutes || 120);
+  const [discoveryMinutes, setDiscoveryMinutes] = useState(retry?.durationMinutes || 120);
 
   // Duration in hours (2h, 3h, 4h)
   const [selectedDurationHours, setSelectedDurationHours] = useState<number>(packages.find(p => p.id === retry?.packageId)?.durationHours || packages[0]?.durationHours || 1);
@@ -383,7 +383,7 @@ function ConnectedNewBooking({ catalog, addresses, retryBooking, aiDraft, addres
     availableStaffs.find((s) => s.id === selectedStaffId) || (pickedStaff?.id === selectedStaffId ? pickedStaff : undefined);
 
   // Service Package & Staff count (Mode B)
-  const staffReviewResource=usePublicBookingResource<{id:number;rating:number;comment:string;createdAt:string}[]>('/staff/'+(selectedStaff?.id || '0')+'/reviews', selectedMode==='MODE_A' && currentStep===4 && !!selectedStaff?.id);
+  const staffReviewResource = usePublicBookingResource<{ id: number; rating: number; comment: string; createdAt: string }[]>('/staff/' + (selectedStaff?.id || '0') + '/reviews', selectedMode === 'MODE_A' && currentStep === 4 && !!selectedStaff?.id);
   const [selectedPackageId, setSelectedPackageId] = useState<string>(
     packages.find(p => p.id === (ai ? String(ai.packageId) : retry?.packageId || params.packageId))?.id || packages[0]?.id || ''
   );
@@ -393,41 +393,41 @@ function ConnectedNewBooking({ catalog, addresses, retryBooking, aiDraft, addres
     Math.max(selectedPackage?.defaultStaffCount || 1, Math.min(20, ai?.requiredStaffCount || 1)));
 
   // Shared local selection for both booking modes. Nothing is preselected or sent to an API.
-  const [selectedExtraKeys, setSelectedExtraKeys] = useState<string[]>(() => {if(retry)return retry.extraKeys;try{const ids=ai?(ai.addOnIds || []).map(String):JSON.parse(params.addOnIds || '[]');return ids.filter((id:unknown)=>typeof id==='string' && serviceAddOns.some(a=>a.id===id)).map((id:string)=>'addon:'+id);}catch{return [];} });
-  const extraTotals = useMemo(() => getExtraTotals(extraOptions, selectedExtraKeys), [extraOptions,selectedExtraKeys]);
+  const [selectedExtraKeys, setSelectedExtraKeys] = useState<string[]>(() => { if (retry) return retry.extraKeys; try { const ids = ai ? (ai.addOnIds || []).map(String) : JSON.parse(params.addOnIds || '[]'); return ids.filter((id: unknown) => typeof id === 'string' && serviceAddOns.some(a => a.id === id)).map((id: string) => 'addon:' + id); } catch { return []; } });
+  const extraTotals = useMemo(() => getExtraTotals(extraOptions, selectedExtraKeys), [extraOptions, selectedExtraKeys]);
   const selectedAddOnIds = extraTotals.selected.filter(e => e.kind === 'ADD_ON').map(e => e.id);
   const selectedRelatedServiceIds = extraTotals.selected.filter(e => e.kind === 'SERVICE').map(e => e.id);
   const [favouritePending, setFavouritePending] = useState<{ packageId: string; keys: string[] } | null>(null);
   const extraMinutesFor = (keys: string[]) => getExtraTotals(extraOptions, keys).selected.reduce((sum, item) => sum + (item.kind === 'ADD_ON' ? item.minutes : catalog.details.find(detail => String(detail.service.id) === item.id)?.service.estimatedDurationMinutes || item.minutes), 0);
   const toggleExtra = (key: string) => {
     const next = toggleBookingExtra(extraOptions, selectedExtraKeys, key);
-    if(selectedMode === 'MODE_A' && actualPackage && favouriteDurationIssue(actualPackage.durationMinutes * quantity, extraMinutesFor(next), next.length)) {
+    if (selectedMode === 'MODE_A' && actualPackage && favouriteDurationIssue(actualPackage.durationMinutes * quantity, extraMinutesFor(next), next.length)) {
       setFavouritePending({ packageId: actualPackage.id, keys: next }); return false;
     }
     setSelectedExtraKeys(next); return true;
   };
   const selectFavouritePackage = (hours: number, packageId?: string) => {
-    const pack = packages.find(p => packageId ? p.id===packageId : p.durationHours === hours);
-    if(!pack) return;
-    if(favouriteDurationIssue(pack.durationMinutes * quantity, extraMinutesFor(selectedExtraKeys), selectedExtraKeys.length)) {
+    const pack = packages.find(p => packageId ? p.id === packageId : p.durationHours === hours);
+    if (!pack) return;
+    if (favouriteDurationIssue(pack.durationMinutes * quantity, extraMinutesFor(selectedExtraKeys), selectedExtraKeys.length)) {
       setFavouritePending({ packageId: pack.id, keys: selectedExtraKeys }); return;
     }
     setSelectedDurationHours(hours); setSelectedPackageId(pack.id);
   };
   const chooseService = (id: string) => {
     if (id === service.id) return;
-    setSelectedServiceId(id);setUnitQuantity(1);setServiceSetupIndex(0);setQuestionIndex(0);setQuestionWizardOpen(false);
+    setSelectedServiceId(id); setUnitQuantity(1); setServiceSetupIndex(0); setQuestionIndex(0); setQuestionWizardOpen(false);
     setSelectedPackageId(getPackagesByServiceId(id)[0]?.id || '');
     // A different primary service must not silently retain/charge unrelated extras.
-    setSelectedExtraKeys([]); setAnswers({}); setSubmitError(''); setRequiredStaffCount(getPackagesByServiceId(id)[0]?.defaultStaffCount || 1);setSelectedDurationHours(getPackagesByServiceId(id)[0]?.durationHours || 1);
+    setSelectedExtraKeys([]); setAnswers({}); setSubmitError(''); setRequiredStaffCount(getPackagesByServiceId(id)[0]?.defaultStaffCount || 1); setSelectedDurationHours(getPackagesByServiceId(id)[0]?.durationHours || 1);
   };
 
   // Promotion / Voucher (integrated directly in Order Summary)
   const [promoInput, setPromoInput] = useState<string>(ai?.promotionCode || retry?.promotionCode || '');
   const [selectedPromoCode, setSelectedPromoCode] = useState<string>(ai?.promotionCode || retry?.promotionCode || '');
-  const [promoFeedback,setPromoFeedback]=useState(''),[promotionFailures,setPromotionFailures]=useState<Record<string,string>>({});
-  const [quoteLoading,setQuoteLoading]=useState(false),[pricingAttempt,setPricingAttempt]=useState(0);
-  const pricingGeneration=useRef(0),quoteAbort=useRef<AbortController|null>(null);
+  const [promoFeedback, setPromoFeedback] = useState(''), [promotionFailures, setPromotionFailures] = useState<Record<string, string>>({});
+  const [quoteLoading, setQuoteLoading] = useState(false), [pricingAttempt, setPricingAttempt] = useState(0);
+  const pricingGeneration = useRef(0), quoteAbort = useRef<AbortController | null>(null);
 
   // Customer Notes
   const [customerNote, setCustomerNote] = useState<string>(retry?.notes || '');
@@ -452,19 +452,19 @@ function ConnectedNewBooking({ catalog, addresses, retryBooking, aiDraft, addres
   // Mode B stays in MATCHING until a staff member accepts it in the staff flow.
   const [createdBooking, setCreatedBooking] = useState<ConnectedBooking | null>(null);
   const [bookingCelebration, setBookingCelebration] = useState<{ code: string; next: () => void } | null>(null);
-  const modeBAcceptedStaff = createdBooking?.assignments.filter(item => ['ACCEPTED','COMPLETED'].includes(item.status)) || [];
-  const isModeBStaffAccepted=!!createdBooking && ['CONFIRMED','IN_PROGRESS','COMPLETED'].includes(createdBooking.status) && modeBAcceptedStaff.length >= createdBooking.requiredStaffCount;
-  const [answers, setAnswers] = useState<Record<string, unknown>>(() => {if(ai)return ai.answers || {};if(retry)return retry.answers;try {const data=JSON.parse(params.answers || '{}');return data && typeof data==='object' && !Array.isArray(data)?data:{};}catch{return {};}});
-  const [quote, setQuote] = useState<{ baseAmount:number; addOnAmount:number; discountAmount:number; totalAmount:number; durationMinutes:number } | null>(null);
+  const modeBAcceptedStaff = createdBooking?.assignments.filter(item => ['ACCEPTED', 'COMPLETED'].includes(item.status)) || [];
+  const isModeBStaffAccepted = !!createdBooking && ['CONFIRMED', 'IN_PROGRESS', 'COMPLETED'].includes(createdBooking.status) && modeBAcceptedStaff.length >= createdBooking.requiredStaffCount;
+  const [answers, setAnswers] = useState<Record<string, unknown>>(() => { if (ai) return ai.answers || {}; if (retry) return retry.answers; try { const data = JSON.parse(params.answers || '{}'); return data && typeof data === 'object' && !Array.isArray(data) ? data : {}; } catch { return {}; } });
+  const [quote, setQuote] = useState<{ baseAmount: number; addOnAmount: number; discountAmount: number; totalAmount: number; durationMinutes: number } | null>(null);
   const [quoteResolvedKey, setQuoteResolvedKey] = useState('');
   const [timingNotice, setTimingNotice] = useState<BookingTimingNotice | null>(null);
-  const [quoteError, setQuoteError] = useState(''), [submitError, setSubmitError] = useState(''), [saving,setSaving] = useState(false);
-  const requestRef = useRef<{body:string;key:string} | null>(null);
-  const actualPackage = selectedMode === 'MODE_A' ? (selectedPackage?.durationHours===selectedDurationHours?selectedPackage:packages.find(p => p.durationHours === selectedDurationHours)) || selectedPackage : selectedPackage;
-  let configuration:Record<string,unknown>=retry?.configuration || {};if(!retry)try{const parsed=JSON.parse(params.customConfig || '{}');if(parsed && typeof parsed==='object' && !Array.isArray(parsed))configuration=parsed;}catch{}
-  const configuredServiceId=retry?.serviceId || catalog.resolveId(params.serviceId);
-  const serviceDetail=catalog.details.find(d=>String(d.service.id)===service.id);
-  const setupSteps=useMemo(()=>{
+  const [quoteError, setQuoteError] = useState(''), [submitError, setSubmitError] = useState(''), [saving, setSaving] = useState(false);
+  const requestRef = useRef<{ body: string; key: string } | null>(null);
+  const actualPackage = selectedMode === 'MODE_A' ? (selectedPackage?.durationHours === selectedDurationHours ? selectedPackage : packages.find(p => p.durationHours === selectedDurationHours)) || selectedPackage : selectedPackage;
+  let configuration: Record<string, unknown> = retry?.configuration || {}; if (!retry) try { const parsed = JSON.parse(params.customConfig || '{}'); if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) configuration = parsed; } catch { }
+  const configuredServiceId = retry?.serviceId || catalog.resolveId(params.serviceId);
+  const serviceDetail = catalog.details.find(d => String(d.service.id) === service.id);
+  const setupSteps = useMemo(() => {
     if (!serviceDetail) return [];
     const all = serviceSetupSteps(serviceDetail);
     if (!ai || reviewAiSetup) return all;
@@ -475,7 +475,7 @@ function ConnectedNewBooking({ catalog, addresses, retryBooking, aiDraft, addres
         : step.kind === 'PACKAGE' ? !!ai.packageId : step.kind === 'QUANTITY' ? !!ai.quantity : !!ai.requiredStaffCount;
       return !supplied || !!serviceSetupIssue(step, serviceDetail, initial);
     });
-  },[serviceDetail,ai,reviewAiSetup]);
+  }, [serviceDetail, ai, reviewAiSetup]);
   const modeAAreaFields = useMemo(() => serviceDetail?.requirements.filter(
     field => field.fieldKey === 'areaM2' && field.fieldType === 'NUMBER',
   ) ?? [], [serviceDetail]);
@@ -494,125 +494,126 @@ function ConnectedNewBooking({ catalog, addresses, retryBooking, aiDraft, addres
     setAnswers(next);
     setSubmitError('');
   };
-  const [unitQuantity,setUnitQuantity]=useState(() => Math.max(1, Math.min(100, Math.trunc(Number(ai?.quantity || params.quantity || retry?.quantity || configuration.acQuantity || 1) || 1))));
-  const quantity=serviceDetail?.service.priceUnit==='ITEM'?unitQuantity:1;
-  const quoteBody = { quantity,configuration:service.id===configuredServiceId?{...configuration,...('acQuantity' in configuration?{acQuantity:quantity}:{})}:{},serviceId:service.id, packageId:actualPackage?.id, requiredStaffCount: selectedMode === 'MODE_A' ? 1 : requiredStaffCount, addOnIds:selectedAddOnIds, relatedServiceIds:selectedRelatedServiceIds, promotionCode:selectedPromoCode, answers };
+  const [unitQuantity, setUnitQuantity] = useState(() => Math.max(1, Math.min(100, Math.trunc(Number(ai?.quantity || params.quantity || retry?.quantity || configuration.acQuantity || 1) || 1))));
+  const quantity = serviceDetail?.service.priceUnit === 'ITEM' ? unitQuantity : 1;
+  const quoteBody = { quantity, configuration: service.id === configuredServiceId ? { ...configuration, ...('acQuantity' in configuration ? { acQuantity: quantity } : {}) } : {}, serviceId: service.id, packageId: actualPackage?.id, requiredStaffCount: selectedMode === 'MODE_A' ? 1 : requiredStaffCount, addOnIds: selectedAddOnIds, relatedServiceIds: selectedRelatedServiceIds, promotionCode: selectedPromoCode, answers };
   const quoteKey = JSON.stringify(quoteBody);
-  const startsAt = selectedDateIso+'T'+selectedTimeSlot+':00+07:00';
+  const startsAt = selectedDateIso + 'T' + selectedTimeSlot + ':00+07:00';
 
-  const baseBookingMinutes=(actualPackage?.durationMinutes||60)*quantity;
-  const computedBookingMinutes=roundedBookingMinutes(baseBookingMinutes, extraMinutesFor(selectedExtraKeys));
-  const refreshWindow=Math.floor(bookingClock/120000);
-  const quoteRequestKey=quoteKey+':'+bookingActivity.revision+':'+pricingAttempt+':'+refreshWindow;
-  const quoteReady=!!quote && quoteResolvedKey===quoteRequestKey && bookingActivity.active;
-  const timePickerMinutes=selectedMode==='MODE_A'&&currentStep===1?discoveryMinutes:quoteReady?quote!.durationMinutes:computedBookingMinutes;
-  const selectionTimingNotice=selectedMode==='MODE_A'&&currentStep===5?bookingTimingNotice({startsAt,baseMinutes:baseBookingMinutes,totalMinutes:quoteReady?quote!.durationMinutes:computedBookingMinutes,minimumMinutes:Math.min(...packages.map(p=>p.durationMinutes*quantity)),availableUntil:selectedStaff?.availableUntil,availableUntilReason:selectedStaff?.availableUntilReason,staffName:selectedStaff?.fullName}):null;
-  const favouriteIssue=selectedMode==='MODE_A'?favouriteDurationIssue(baseBookingMinutes,extraMinutesFor(selectedExtraKeys),selectedExtraKeys.length):'';
-  const pendingPackage=packages.find(p=>p.id===favouritePending?.packageId);
-  const pendingExtraMinutes=extraMinutesFor(favouritePending?.keys || []);
-  const availableMinutes=selectedStaff?.availableUntil?Math.max(0,(Date.parse(selectedStaff.availableUntil)-Date.parse(startsAt))/60000):240;
-  const pendingShorter=pendingPackage?shorterFavouritePackage(packages,pendingPackage.durationMinutes*quantity,pendingExtraMinutes,favouritePending?.keys.length || 0,quantity,Math.min(240,availableMinutes)):undefined;
-  const keepFavouritePackage=()=>{if(pendingPackage){const preserve=actualPackage?.id===pendingPackage.id&&!favouriteIssue;setSelectedDurationHours(pendingPackage.durationHours);setSelectedPackageId(pendingPackage.id);if(!preserve)setSelectedExtraKeys([]);}setFavouritePending(null);setSubmitError('');};
-  const lowerFavouritePackage=()=>{if(!pendingShorter||!favouritePending)return;setSelectedDurationHours(pendingShorter.durationHours);setSelectedPackageId(pendingShorter.id);setSelectedExtraKeys(favouritePending.keys);setFavouritePending(null);setSubmitError('');};
-  const recommendation=usePackageRecommendation(serviceDetail,answers,selectedMode==='MODE_A'?1:20,
-    selectedMode==='MODE_A'?Math.floor(Math.max(0,Math.min(240,availableMinutes)-extraMinutesFor(selectedExtraKeys))):720,bookingActivity.active&&!createdBooking);
-  const applyRecommendedOption=useCallback((option:PackageSuggestion)=>{
-    const pack=serviceDetail?.packages.find(item=>item.id===option.packageId);
-    if(!pack||selectedMode==='MODE_A'&&option.requiredStaffCount!==1)return;
-    setSelectedPackageId(String(pack.id));setSelectedDurationHours(pack.durationMinutes/60);
-    setUnitQuantity(option.quantity);setRequiredStaffCount(option.requiredStaffCount);setSubmitError('');
-  },[serviceDetail,selectedMode]);
-  const appliedMeasurement=useRef('');
-  useEffect(()=>{
+  const baseBookingMinutes = (actualPackage?.durationMinutes || 60) * quantity;
+  const computedBookingMinutes = roundedBookingMinutes(baseBookingMinutes, extraMinutesFor(selectedExtraKeys));
+  const refreshWindow = Math.floor(bookingClock / 120000);
+  const quoteRequestKey = quoteKey + ':' + bookingActivity.revision + ':' + pricingAttempt + ':' + refreshWindow;
+  const quoteReady = !!quote && quoteResolvedKey === quoteRequestKey && bookingActivity.active;
+  const timePickerMinutes = selectedMode === 'MODE_A' && currentStep === 1 ? discoveryMinutes : quoteReady ? quote!.durationMinutes : computedBookingMinutes;
+  const selectionTimingNotice = selectedMode === 'MODE_A' && currentStep === 5 ? bookingTimingNotice({ startsAt, baseMinutes: baseBookingMinutes, totalMinutes: quoteReady ? quote!.durationMinutes : computedBookingMinutes, minimumMinutes: Math.min(...packages.map(p => p.durationMinutes * quantity)), availableUntil: selectedStaff?.availableUntil, availableUntilReason: selectedStaff?.availableUntilReason, staffName: selectedStaff?.fullName }) : null;
+  const favouriteIssue = selectedMode === 'MODE_A' ? favouriteDurationIssue(baseBookingMinutes, extraMinutesFor(selectedExtraKeys), selectedExtraKeys.length) : '';
+  const pendingPackage = packages.find(p => p.id === favouritePending?.packageId);
+  const pendingExtraMinutes = extraMinutesFor(favouritePending?.keys || []);
+  const availableMinutes = selectedStaff?.availableUntil ? Math.max(0, (Date.parse(selectedStaff.availableUntil) - Date.parse(startsAt)) / 60000) : 240;
+  const pendingShorter = pendingPackage ? shorterFavouritePackage(packages, pendingPackage.durationMinutes * quantity, pendingExtraMinutes, favouritePending?.keys.length || 0, quantity, Math.min(240, availableMinutes)) : undefined;
+  const keepFavouritePackage = () => { if (pendingPackage) { const preserve = actualPackage?.id === pendingPackage.id && !favouriteIssue; setSelectedDurationHours(pendingPackage.durationHours); setSelectedPackageId(pendingPackage.id); if (!preserve) setSelectedExtraKeys([]); } setFavouritePending(null); setSubmitError(''); };
+  const lowerFavouritePackage = () => { if (!pendingShorter || !favouritePending) return; setSelectedDurationHours(pendingShorter.durationHours); setSelectedPackageId(pendingShorter.id); setSelectedExtraKeys(favouritePending.keys); setFavouritePending(null); setSubmitError(''); };
+  const recommendation = usePackageRecommendation(serviceDetail, answers, selectedMode === 'MODE_A' ? 1 : 20,
+    selectedMode === 'MODE_A' ? Math.floor(Math.max(0, Math.min(240, availableMinutes) - extraMinutesFor(selectedExtraKeys))) : 720, bookingActivity.active && !createdBooking);
+  const applyRecommendedOption = useCallback((option: PackageSuggestion) => {
+    const pack = serviceDetail?.packages.find(item => item.id === option.packageId);
+    if (!pack || selectedMode === 'MODE_A' && option.requiredStaffCount !== 1) return;
+    setSelectedPackageId(String(pack.id)); setSelectedDurationHours(pack.durationMinutes / 60);
+    setUnitQuantity(option.quantity); setRequiredStaffCount(option.requiredStaffCount); setSubmitError('');
+  }, [serviceDetail, selectedMode]);
+  const appliedMeasurement = useRef('');
+  useEffect(() => {
     if (!recommendation.measurementKey) {
       appliedMeasurement.current = '';
       return;
     }
-    const option=recommendation.data?.options[0];
-    if(!ai&&option&&bookingActivity.active&&appliedMeasurement.current!==recommendation.measurementKey){
-      appliedMeasurement.current=recommendation.measurementKey;applyRecommendedOption(option);
+    const option = recommendation.data?.options[0];
+    if (!ai && option && bookingActivity.active && appliedMeasurement.current !== recommendation.measurementKey) {
+      appliedMeasurement.current = recommendation.measurementKey; applyRecommendedOption(option);
     }
-  },[ai,recommendation.data,recommendation.measurementKey,bookingActivity.active,applyRecommendedOption]);
-  useEffect(()=>{
-    if(selectedMode!=='MODE_B'||!serviceDetail)return;
-    const minimum=minimumStaffForArea(serviceDetail,selectedPackageId,answers,quantity);
-    if(minimum<=20)setRequiredStaffCount(current=>Math.max(current,minimum));
-  },[serviceDetail,selectedMode,selectedPackageId,answers.areaM2,quantity]);
-  const selectionWarning=favouriteIssue || selectionTimingNotice?.message || submitError || quoteError || staffError || (quoteReady&&!staffLoading&&!availableStaffs.find(item=>item.id===selectedStaffId)?.eligibleServices?.some(item=>item.id===service.id)?'Nhân viên không rảnh đủ thời lượng hoặc không làm được dịch vụ này. Chọn lại dịch vụ/thời lượng hoặc quay lại chọn nhân viên.':'');
+  }, [ai, recommendation.data, recommendation.measurementKey, bookingActivity.active, applyRecommendedOption]);
+  useEffect(() => {
+    if (selectedMode !== 'MODE_B' || !serviceDetail) return;
+    const minimum = minimumStaffForArea(serviceDetail, selectedPackageId, answers, quantity);
+    if (minimum <= 20) setRequiredStaffCount(current => Math.max(current, minimum));
+  }, [serviceDetail, selectedMode, selectedPackageId, answers.areaM2, quantity]);
+  const selectionWarning = favouriteIssue || selectionTimingNotice?.message || submitError || quoteError || staffError || (quoteReady && !staffLoading && !availableStaffs.find(item => item.id === selectedStaffId)?.eligibleServices?.some(item => item.id === service.id) ? 'Nhân viên không rảnh đủ thời lượng hoặc không làm được dịch vụ này. Chọn lại dịch vụ/thời lượng hoặc quay lại chọn nhân viên.' : '');
 
-  const basePricingKey=JSON.stringify({...quoteBody,promotionCode:''});
-  useEffect(()=>{setPromotionFailures({});setPromoFeedback('');},[basePricingKey]);
-  const isFocused=useIsFocused();
-  const questionnaireIssue=useMemo(()=>serviceAnswersIssue(serviceDetail?.requirements || [],answers),[serviceDetail,answers]);
-  const quoteEnabled=bookingActivity.active && !questionnaireIssue && !createdBooking && selectedMode!==null && (selectedMode==='MODE_B'||currentStep>=5);
+  const basePricingKey = JSON.stringify({ ...quoteBody, promotionCode: '' });
+  useEffect(() => { setPromotionFailures({}); setPromoFeedback(''); }, [basePricingKey]);
+  const isFocused = useIsFocused();
+  const questionnaireIssue = useMemo(() => serviceAnswersIssue(serviceDetail?.requirements || [], answers), [serviceDetail, answers]);
+  const quoteEnabled = bookingActivity.active && !questionnaireIssue && !createdBooking && selectedMode !== null && (selectedMode === 'MODE_B' || currentStep >= 5);
   useEffect(() => {
-    if(!quoteEnabled){if(!createdBooking){setQuote(null);setQuoteResolvedKey('');setQuoteLoading(false);setQuoteError('');}return;}
-    const controller=new AbortController(),generation=++pricingGeneration.current;quoteAbort.current=controller;let active=true;
-    setQuoteLoading(true);setQuoteError('');
-    const timer=setTimeout(()=>{
-      void retryBookingRead(()=>operationRequest<typeof quote>('catalog','/quote-preview','POST',JSON.parse(quoteKey),controller.signal),controller.signal).then(result=>{
-        if(!active||generation!==pricingGeneration.current)return;
-        setQuote(result);setQuoteResolvedKey(quoteRequestKey);setQuoteError('');if(selectedPromoCode)setPromoFeedback('');
-        if(selectedPromoCode)setPromotionFailures(previous=>{const next={...previous};delete next[selectedPromoCode];return next;});
-      }).catch(error=>{
-        if(!active||controller.signal.aborted||generation!==pricingGeneration.current)return;
-        const message=error instanceof Error?error.message:'Chưa tính được giá đơn.';
-        if(selectedPromoCode&&!message.includes('Kết nối')&&!message.includes('kết nối')){setPromotionFailures(previous=>({...previous,[selectedPromoCode]:message}));setPromoFeedback(message);setSelectedPromoCode('');}
-        else{setQuote(null);setQuoteResolvedKey('');setQuoteError(message);}
-      }).finally(()=>{if(active&&generation===pricingGeneration.current)setQuoteLoading(false);});
-    },350);
-    return()=>{active=false;clearTimeout(timer);controller.abort();};
-  },[quoteRequestKey,quoteEnabled]);
-  const staffSearchMinutes=selectedMode==='MODE_A'&&currentStep<5?discoveryMinutes:quoteReady?quote!.durationMinutes:computedBookingMinutes;
-  const searchTimeValid=!customerSlotIssue(startsAt,staffSearchMinutes,bookingClock);
-  const selectionTimeIssue=customerSlotIssue(startsAt,timePickerMinutes,bookingClock);
+    if (!quoteEnabled) { if (!createdBooking) { setQuote(null); setQuoteResolvedKey(''); setQuoteLoading(false); setQuoteError(''); } return; }
+    const controller = new AbortController(), generation = ++pricingGeneration.current; quoteAbort.current = controller; let active = true;
+    setQuoteLoading(true); setQuoteError('');
+    const timer = setTimeout(() => {
+      void retryBookingRead(() => operationRequest<typeof quote>('catalog', '/quote-preview', 'POST', JSON.parse(quoteKey), controller.signal), controller.signal).then(result => {
+        if (!active || generation !== pricingGeneration.current) return;
+        setQuote(result); setQuoteResolvedKey(quoteRequestKey); setQuoteError(''); if (selectedPromoCode) setPromoFeedback('');
+        if (selectedPromoCode) setPromotionFailures(previous => { const next = { ...previous }; delete next[selectedPromoCode]; return next; });
+      }).catch(error => {
+        if (!active || controller.signal.aborted || generation !== pricingGeneration.current) return;
+        const message = error instanceof Error ? error.message : 'Chưa tính được giá đơn.';
+        if (selectedPromoCode && !message.includes('Kết nối') && !message.includes('kết nối')) { setPromotionFailures(previous => ({ ...previous, [selectedPromoCode]: message })); setPromoFeedback(message); setSelectedPromoCode(''); }
+        else { setQuote(null); setQuoteResolvedKey(''); setQuoteError(message); }
+      }).finally(() => { if (active && generation === pricingGeneration.current) setQuoteLoading(false); });
+    }, 350);
+    return () => { active = false; clearTimeout(timer); controller.abort(); };
+  }, [quoteRequestKey, quoteEnabled]);
+  const staffSearchMinutes = selectedMode === 'MODE_A' && currentStep < 5 ? discoveryMinutes : quoteReady ? quote!.durationMinutes : computedBookingMinutes;
+  const searchTimeValid = !customerSlotIssue(startsAt, staffSearchMinutes, bookingClock);
+  const selectionTimeIssue = customerSlotIssue(startsAt, timePickerMinutes, bookingClock);
   useEffect(() => {
-    if(!bookingActivity.active||selectedMode!=='MODE_A'||currentStep<3||createdBooking)return;
-    const controller=new AbortController();let active=true;const issue=customerSlotIssue(startsAt,staffSearchMinutes);
-    setStaffError('');setAvailableStaffs([]);
-    if(issue){setStaffError(issue);setStaffLoading(false);return;}
+    if (!bookingActivity.active || selectedMode !== 'MODE_A' || currentStep < 3 || createdBooking) return;
+    const controller = new AbortController(); let active = true; const issue = customerSlotIssue(startsAt, staffSearchMinutes);
+    setStaffError(''); setAvailableStaffs([]);
+    if (issue) { setStaffError(issue); setStaffLoading(false); return; }
     setStaffLoading(true);
-    const query=new URLSearchParams({addressId:selectedAddressId,startsAt,durationMinutes:String(staffSearchMinutes)});
-    if(serviceFilters.length===1 && !retry)query.set('serviceId',serviceFilters[0]);
-    void retryBookingRead(()=>operationRequest<Record<string,unknown>[]>('booking','/customer/staff?'+query,'GET',undefined,controller.signal),controller.signal)
-      .then(rows=>{if(active)setAvailableStaffs(rows.map(staffView));})
-      .catch(error=>{if(active)setStaffError(error.message);})
-      .finally(()=>{if(active)setStaffLoading(false);});
-    return()=>{active=false;controller.abort();};
-  },[selectedMode,selectedAddressId,startsAt,staffSearchMinutes,staffAttempt,currentStep<3,!!createdBooking,searchTimeValid,serviceFilters,bookingActivity.active,bookingActivity.revision,refreshWindow]);
-  useEffect(() => { if(!isFocused || !createdBooking || !['PENDING','MATCHING','STAFF_ASSIGNED'].includes(createdBooking.status)) return; let active=true,inFlight=false; const poll=async()=>{if(inFlight || AppState.currentState!=='active')return;inFlight=true;try{const next=await CustomerBookings.detail(createdBooking.id);if(!active)return;setCreatedBooking(next);if(['CONFIRMED','IN_PROGRESS','COMPLETED'].includes(next.status)){if(selectedMode==='MODE_A')setCurrentStep(9);}else if(['CANCELLED','NO_STAFF_FOUND','REJECTED'].includes(next.status))setRadarStatusText('Đơn đã kết thúc: '+next.status);}catch(e){if(active)setSubmitError(e instanceof Error?e.message:'Chưa tải được trạng thái đơn.');}finally{inFlight=false;}}; const timer=setInterval(()=>void poll(),4000); const foreground=AppState.addEventListener('change',state=>{if(state==='active')void poll();}); return()=>{active=false;clearInterval(timer);foreground.remove();}; },[createdBooking?.id,createdBooking?.status,selectedMode,isFocused]);
+    const query = new URLSearchParams({ addressId: selectedAddressId, startsAt, durationMinutes: String(staffSearchMinutes) });
+    if (serviceFilters.length === 1 && !retry) query.set('serviceId', serviceFilters[0]);
+    void retryBookingRead(() => operationRequest<Record<string, unknown>[]>('booking', '/customer/staff?' + query, 'GET', undefined, controller.signal), controller.signal)
+      .then(rows => { if (active) setAvailableStaffs(rows.map(staffView)); })
+      .catch(error => { if (active) setStaffError(error.message); })
+      .finally(() => { if (active) setStaffLoading(false); });
+    return () => { active = false; controller.abort(); };
+  }, [selectedMode, selectedAddressId, startsAt, staffSearchMinutes, staffAttempt, currentStep < 3, !!createdBooking, searchTimeValid, serviceFilters, bookingActivity.active, bookingActivity.revision, refreshWindow]);
+  useEffect(() => { if (!isFocused || !createdBooking || !['PENDING', 'MATCHING', 'STAFF_ASSIGNED'].includes(createdBooking.status)) return; let active = true, inFlight = false; const poll = async () => { if (inFlight || AppState.currentState !== 'active') return; inFlight = true; try { const next = await CustomerBookings.detail(createdBooking.id); if (!active) return; setCreatedBooking(next); if (['CONFIRMED', 'IN_PROGRESS', 'COMPLETED'].includes(next.status)) { if (selectedMode === 'MODE_A') setCurrentStep(9); } else if (['CANCELLED', 'NO_STAFF_FOUND', 'REJECTED'].includes(next.status)) setRadarStatusText('Đơn đã kết thúc: ' + next.status); } catch (e) { if (active) setSubmitError(e instanceof Error ? e.message : 'Chưa tải được trạng thái đơn.'); } finally { inFlight = false; } }; const timer = setInterval(() => void poll(), 4000); const foreground = AppState.addEventListener('change', state => { if (state === 'active') void poll(); }); return () => { active = false; clearInterval(timer); foreground.remove(); }; }, [createdBooking?.id, createdBooking?.status, selectedMode, isFocused]);
   const validateBookingTiming = () => {
-    if(selectedMode==='MODE_A' && currentStep>=5 && favouriteIssue){setFavouritePending({packageId:actualPackage?.id || '',keys:selectedExtraKeys});return false;}
+    if (selectedMode === 'MODE_A' && currentStep >= 5 && favouriteIssue) { setFavouritePending({ packageId: actualPackage?.id || '', keys: selectedExtraKeys }); return false; }
     const fullSelection = selectedMode === 'MODE_A' ? currentStep >= 5 : currentStep >= 3;
-    const baseMinutes=baseBookingMinutes;
-    const computedMinutes=computedBookingMinutes;
-    const durationRejected=quoteError.includes('Thời lượng vượt 12 giờ') && computedMinutes>720;
-    if(fullSelection && !quoteReady && !durationRejected) {
-      setTimingNotice({kind:'STATUS',title:quoteError?'Chưa kiểm tra được thời lượng':'Đang tính tổng thời lượng',message:quoteError || 'Hệ thống đang tính thời gian gói chính và các dịch vụ thêm. Vui lòng chờ một chút rồi xác nhận lại.'});return false;
+    const baseMinutes = baseBookingMinutes;
+    const computedMinutes = computedBookingMinutes;
+    const durationRejected = quoteError.includes('Thời lượng vượt 12 giờ') && computedMinutes > 720;
+    if (fullSelection && !quoteReady && !durationRejected) {
+      setTimingNotice({ kind: 'STATUS', title: quoteError ? 'Chưa kiểm tra được thời lượng' : 'Đang tính tổng thời lượng', message: quoteError || 'Hệ thống đang tính thời gian gói chính và các dịch vụ thêm. Vui lòng chờ một chút rồi xác nhận lại.' }); return false;
     }
-    const minutes = fullSelection ? quoteReady?quote!.durationMinutes:computedMinutes : discoveryMinutes;
+    const minutes = fullSelection ? quoteReady ? quote!.durationMinutes : computedMinutes : discoveryMinutes;
     const staff = selectedMode === 'MODE_A' && currentStep >= 4 ? selectedStaff : undefined;
-    const notice = bookingTimingNotice({startsAt,baseMinutes:fullSelection?baseMinutes:minutes,totalMinutes:minutes,minimumMinutes:Math.min(...packages.map(p=>p.durationMinutes*quantity)),availableUntil:staff?.availableUntil,availableUntilReason:staff?.availableUntilReason,staffName:staff?.fullName});
-    if(notice){setSubmitError('');setTimingNotice(notice);return false;}
-    if(selectedMode==='MODE_A' && currentStep>=5){
-      const current=availableStaffs.find(item=>item.id===selectedStaffId);
-      if(staffLoading||staffError||!current?.eligibleServices?.some(item=>item.id===service.id)){
-        setTimingNotice({kind:'STATUS',title:staffLoading?'Đang kiểm tra lịch nhân viên':'Nhân viên chưa phù hợp với lựa chọn này',message:staffLoading?'Vui lòng chờ hệ thống kiểm tra lại toàn bộ thời lượng rồi xác nhận lại.':staffError||'Lịch hoặc điều kiện nhận việc của nhân viên đã thay đổi. Vui lòng chọn lại nhân viên, dịch vụ hoặc ngày giờ phù hợp.'});return false;
+    const notice = bookingTimingNotice({ startsAt, baseMinutes: fullSelection ? baseMinutes : minutes, totalMinutes: minutes, minimumMinutes: Math.min(...packages.map(p => p.durationMinutes * quantity)), availableUntil: staff?.availableUntil, availableUntilReason: staff?.availableUntilReason, staffName: staff?.fullName });
+    if (notice) { setSubmitError(''); setTimingNotice(notice); return false; }
+    if (selectedMode === 'MODE_A' && currentStep >= 5) {
+      const current = availableStaffs.find(item => item.id === selectedStaffId);
+      if (staffLoading || staffError || !current?.eligibleServices?.some(item => item.id === service.id)) {
+        setTimingNotice({ kind: 'STATUS', title: staffLoading ? 'Đang kiểm tra lịch nhân viên' : 'Nhân viên chưa phù hợp với lựa chọn này', message: staffLoading ? 'Vui lòng chờ hệ thống kiểm tra lại toàn bộ thời lượng rồi xác nhận lại.' : staffError || 'Lịch hoặc điều kiện nhận việc của nhân viên đã thay đổi. Vui lòng chọn lại nhân viên, dịch vụ hoặc ngày giờ phù hợp.' }); return false;
       }
     }
     return true;
   };
   const submitBooking = async () => {
-    if(saving || !validateBookingTiming())return;
-    const answerIssue=serviceAnswersIssue(serviceDetail?.requirements || [],answers);
-    if(answerIssue){setSubmitError(answerIssue);Alert.alert('Hoàn tất nhu cầu dịch vụ',answerIssue);return;}
-    setSaving(true);setSubmitError('');
-    try { const timeIssue=customerSlotIssue(startsAt,quote?.durationMinutes||actualPackage?.durationMinutes||60);if(timeIssue)throw new Error(timeIssue);
-      if(selectedMode==='MODE_A'&&(staffLoading||staffError||!availableStaffs.find(item=>item.id===selectedStaffId)?.eligibleServices?.some(item=>item.id===service.id)))throw new Error(staffError||'Vui lòng kiểm tra lại nhân viên phù hợp trước khi đặt đơn.');
-      if(!quoteReady||quoteLoading)throw new Error(quoteError || 'Đang kiểm tra lại giá và lịch. Vui lòng chờ một chút.');
-      if(selectedMode==='MODE_A' && !selectedStaff) throw new Error('Vui lòng chọn nhân viên phù hợp.');
-      const body={...JSON.parse(quoteKey),mode:selectedMode,addressId:selectedAddressId,startsAt,staffId:selectedMode==='MODE_A'?selectedStaff?.id:undefined,paymentMethod,notes:customerNote};
-      const serialized=JSON.stringify(body);if(requestRef.current?.body!==serialized)requestRef.current={body:serialized,key:'mobile-'+Date.now()+'-'+Math.random().toString(36).slice(2)};
+    if (saving || !validateBookingTiming()) return;
+    const answerIssue = serviceAnswersIssue(serviceDetail?.requirements || [], answers);
+    if (answerIssue) { setSubmitError(answerIssue); Alert.alert('Hoàn tất nhu cầu dịch vụ', answerIssue); return; }
+    setSaving(true); setSubmitError('');
+    try {
+      const timeIssue = customerSlotIssue(startsAt, quote?.durationMinutes || actualPackage?.durationMinutes || 60); if (timeIssue) throw new Error(timeIssue);
+      if (selectedMode === 'MODE_A' && (staffLoading || staffError || !availableStaffs.find(item => item.id === selectedStaffId)?.eligibleServices?.some(item => item.id === service.id))) throw new Error(staffError || 'Vui lòng kiểm tra lại nhân viên phù hợp trước khi đặt đơn.');
+      if (!quoteReady || quoteLoading) throw new Error(quoteError || 'Đang kiểm tra lại giá và lịch. Vui lòng chờ một chút.');
+      if (selectedMode === 'MODE_A' && !selectedStaff) throw new Error('Vui lòng chọn nhân viên phù hợp.');
+      const body = { ...JSON.parse(quoteKey), mode: selectedMode, addressId: selectedAddressId, startsAt, staffId: selectedMode === 'MODE_A' ? selectedStaff?.id : undefined, paymentMethod, notes: customerNote };
+      const serialized = JSON.stringify(body); if (requestRef.current?.body !== serialized) requestRef.current = { body: serialized, key: 'mobile-' + Date.now() + '-' + Math.random().toString(36).slice(2) };
       const raw = await operationRequest<Record<string, unknown>>('booking', '/bookings', 'POST', { ...body, requestKey: requestRef.current!.key });
       const created = bookingView(raw);
       setCreatedBooking(created);
@@ -626,13 +627,13 @@ function ConnectedNewBooking({ catalog, addresses, retryBooking, aiDraft, addres
         };
         setBookingCelebration({ code: created.bookingCode, next: goNext });
       }
-      void CustomerBookings.load().catch(() => {});
-    } catch(e) {setSubmitError(e instanceof Error?e.message:'Chưa tạo được đơn.');} finally{setSaving(false);}
+      void CustomerBookings.load().catch(() => { });
+    } catch (e) { setSubmitError(e instanceof Error ? e.message : 'Chưa tạo được đơn.'); } finally { setSaving(false); }
   };
-  const CLEANING_DURATIONS = packages.filter(p=>p.durationMinutes*quantity<=240&&(p.defaultStaffCount||1)===1).map(p=>({packageId:p.id,hours:p.durationHours,title:p.name,area:p.maxArea || '',unitType:p.recommendedFor || '',desc:p.description,isPopular:false,price:p.price}));
+  const CLEANING_DURATIONS = packages.filter(p => p.durationMinutes * quantity <= 240 && (p.defaultStaffCount || 1) === 1).map(p => ({ packageId: p.id, hours: p.durationHours, title: p.name, area: p.maxArea || '', unitType: p.recommendedFor || '', desc: p.description, isPopular: false, price: p.price }));
 
   useEffect(() => {
-    if(!isFocused) return;
+    if (!isFocused) return;
     // Mode A Step 8: Waiting for staff response
     if (selectedMode === 'MODE_A' && currentStep === 8) {
       Animated.loop(
@@ -722,41 +723,41 @@ function ConnectedNewBooking({ catalog, addresses, retryBooking, aiDraft, addres
         useNativeDriver: true,
       }).start();
     }
-  }, [selectedMode, currentStep,isFocused,isModeBStaffAccepted]);
+  }, [selectedMode, currentStep, isFocused, isModeBStaffAccepted]);
 
-  const basePrice = quoteReady?quote!.baseAmount:(actualPackage?.price||service.basePrice)*quantity*Math.ceil((selectedMode==='MODE_A'?1:requiredStaffCount)/(actualPackage?.defaultStaffCount||1));
-  const addOnsTotal = quoteReady?quote!.addOnAmount:extraTotals.selected.reduce((sum,item)=>sum+(item.kind==='ADD_ON'?item.price:catalog.services.find(s=>s.id===item.id)?.basePrice||item.price),0);
+  const basePrice = quoteReady ? quote!.baseAmount : (actualPackage?.price || service.basePrice) * quantity * Math.ceil((selectedMode === 'MODE_A' ? 1 : requiredStaffCount) / (actualPackage?.defaultStaffCount || 1));
+  const addOnsTotal = quoteReady ? quote!.addOnAmount : extraTotals.selected.reduce((sum, item) => sum + (item.kind === 'ADD_ON' ? item.price : catalog.services.find(s => s.id === item.id)?.basePrice || item.price), 0);
   const relatedServicesTotal = 0;
   const subtotal = basePrice + addOnsTotal;
-  const discountAmount = quoteReady?quote!.discountAmount:0;
-  const totalAmount = quoteReady?quote!.totalAmount:basePrice+addOnsTotal;
+  const discountAmount = quoteReady ? quote!.discountAmount : 0;
+  const totalAmount = quoteReady ? quote!.totalAmount : basePrice + addOnsTotal;
 
   const resetLaterSteps = (destination: number) => {
-    if(createdBooking)return;
-    const sections=laterBookingSections(selectedMode||'MODE_A',destination);
-    pricingGeneration.current++;quoteAbort.current?.abort();setPricingAttempt(value=>value+1);
-    setQuote(null);setQuoteResolvedKey('');setQuoteError('');setQuoteLoading(false);
-    setSubmitError('');setTimingNotice(null);setIsCopied(false);
-    if(sections.has('payment'))setPaymentMethod('CASH');
-    if(sections.has('summary')){setSelectedPromoCode(ai?.promotionCode || '');setPromoInput(ai?.promotionCode || '');setPromoFeedback('');setPromotionFailures({});setCustomerNote('');}
-    if(sections.has('answers'))setAnswers({});
-    if(sections.has('extras'))setSelectedExtraKeys((ai?.addOnIds || []).map(id=>'addon:'+id));
-    if(sections.has('package')){
-      const preferred=destination>=4?selectedStaff?.eligibleServices?.find(item=>serviceFilters.includes(item.id))?.id||selectedStaff?.eligibleServices?.[0]?.id:destination>=2?serviceFilters[0]:undefined;
-      const serviceId=selectedMode==='MODE_A'?preferred||catalog.services[0].id:service.id;
-      const first=getPackagesByServiceId(serviceId)[0];setSelectedServiceId(serviceId);setSelectedPackageId(first?.id||'');setSelectedDurationHours(first?.durationHours||1);setRequiredStaffCount(first?.defaultStaffCount||1);
+    if (createdBooking) return;
+    const sections = laterBookingSections(selectedMode || 'MODE_A', destination);
+    pricingGeneration.current++; quoteAbort.current?.abort(); setPricingAttempt(value => value + 1);
+    setQuote(null); setQuoteResolvedKey(''); setQuoteError(''); setQuoteLoading(false);
+    setSubmitError(''); setTimingNotice(null); setIsCopied(false);
+    if (sections.has('payment')) setPaymentMethod('CASH');
+    if (sections.has('summary')) { setSelectedPromoCode(ai?.promotionCode || ''); setPromoInput(ai?.promotionCode || ''); setPromoFeedback(''); setPromotionFailures({}); setCustomerNote(''); }
+    if (sections.has('answers')) setAnswers({});
+    if (sections.has('extras')) setSelectedExtraKeys((ai?.addOnIds || []).map(id => 'addon:' + id));
+    if (sections.has('package')) {
+      const preferred = destination >= 4 ? selectedStaff?.eligibleServices?.find(item => serviceFilters.includes(item.id))?.id || selectedStaff?.eligibleServices?.[0]?.id : destination >= 2 ? serviceFilters[0] : undefined;
+      const serviceId = selectedMode === 'MODE_A' ? preferred || catalog.services[0].id : service.id;
+      const first = getPackagesByServiceId(serviceId)[0]; setSelectedServiceId(serviceId); setSelectedPackageId(first?.id || ''); setSelectedDurationHours(first?.durationHours || 1); setRequiredStaffCount(first?.defaultStaffCount || 1);
     }
-    if(sections.has('staff')){setSelectedStaffId('');setPickedStaff(undefined);}
-    if(sections.has('staffFilters')){setStarFilter('ALL');setAgeFilter('ALL');setAvailableStaffs([]);setStaffError('');setStaffLoading(false);}
-    if(sections.has('preferences'))setServiceFilters([]);
-    if(sections.has('time')){const days=calendarDays();setSelectedDateStr((aiDay||days[1]).label);setSelectedDateIso((aiDay||days[1]).iso);setSelectedTimeSlot(aiDay ? aiTime! : ai ? '' : '09:00');setDiscoveryMinutes(120);}
-    if(sections.has('address'))setSelectedAddressId(ai ? addresses.find(a=>a.id===String(ai.addressId))?.id || '' : addresses.find(a=>a.isDefault)?.id||addresses[0]?.id||'');
+    if (sections.has('staff')) { setSelectedStaffId(''); setPickedStaff(undefined); }
+    if (sections.has('staffFilters')) { setStarFilter('ALL'); setAgeFilter('ALL'); setAvailableStaffs([]); setStaffError(''); setStaffLoading(false); }
+    if (sections.has('preferences')) setServiceFilters([]);
+    if (sections.has('time')) { const days = calendarDays(); setSelectedDateStr((aiDay || days[1]).label); setSelectedDateIso((aiDay || days[1]).iso); setSelectedTimeSlot(aiDay ? aiTime! : ai ? '' : '09:00'); setDiscoveryMinutes(120); }
+    if (sections.has('address')) setSelectedAddressId(ai ? addresses.find(a => a.id === String(ai.addressId))?.id || '' : addresses.find(a => a.isDefault)?.id || addresses[0]?.id || '');
   };
 
   // Back navigation
   const handleBack = () => {
-    if(questionWizardOpen){if(questionIndex>0)setQuestionIndex(questionIndex-1);else setQuestionWizardOpen(false);return;}
-    if(selectedMode==='MODE_B' && currentStep===0 && serviceSetupIndex>0){setServiceSetupIndex(serviceSetupIndex-1);return;}
+    if (questionWizardOpen) { if (questionIndex > 0) setQuestionIndex(questionIndex - 1); else setQuestionWizardOpen(false); return; }
+    if (selectedMode === 'MODE_B' && currentStep === 0 && serviceSetupIndex > 0) { setServiceSetupIndex(serviceSetupIndex - 1); return; }
     if (selectedMode === null) {
       goBack();
       return;
@@ -765,15 +766,15 @@ function ConnectedNewBooking({ catalog, addresses, retryBooking, aiDraft, addres
       triggerStepTransition(currentStep - 1);
     } else {
       if (!ai && !params.mode && !params.serviceId && !params.staffId) {
-        resetLaterSteps(-1);setSelectedMode(null);
+        resetLaterSteps(-1); setSelectedMode(null);
       } else {
         goBack();
       }
     }
   };
 
-  const backHandlerRef=useRef(handleBack);backHandlerRef.current=handleBack;
-  useFocusEffect(useCallback(()=>{const subscription=BackHandler.addEventListener('hardwareBackPress',()=>{backHandlerRef.current();return true;});return()=>subscription.remove();},[]));
+  const backHandlerRef = useRef(handleBack); backHandlerRef.current = handleBack;
+  useFocusEffect(useCallback(() => { const subscription = BackHandler.addEventListener('hardwareBackPress', () => { backHandlerRef.current(); return true; }); return () => subscription.remove(); }, []));
 
   // Copy booking code
   const handleCopyCode = (code: string) => {
@@ -783,31 +784,31 @@ function ConnectedNewBooking({ catalog, addresses, retryBooking, aiDraft, addres
   };
 
   // Filter staff list according to user preferences
-  const serviceFilterOptions=useMemo(()=>catalog.services.filter(item=>catalog.packages.some(p=>p.serviceId===item.id)),[catalog.services,catalog.packages]);
-  const filteredStaffs = useMemo(()=>availableStaffs.filter((s) => {
+  const serviceFilterOptions = useMemo(() => catalog.services.filter(item => catalog.packages.some(p => p.serviceId === item.id)), [catalog.services, catalog.packages]);
+  const filteredStaffs = useMemo(() => availableStaffs.filter((s) => {
     if (s.id === retry?.previousStaffId) return false;
     if (retry && selectedServiceId === retry.serviceId) {
       const requiredServices = [service.id, ...selectedRelatedServiceIds];
       if (!requiredServices.every(id => s.eligibleServices?.some(skill => skill.id === id))) return false;
     }
-    if(serviceFilters.length&&!s.eligibleServices?.some(skill=>serviceFilters.includes(skill.id)))return false;
+    if (serviceFilters.length && !s.eligibleServices?.some(skill => serviceFilters.includes(skill.id))) return false;
     // Star filter
     if (starFilter === '4.8' && s.rating < 4.8) return false;
     if (starFilter === '4.9' && s.rating < 4.9) return false;
     if (starFilter === '5.0' && s.rating < 5.0) return false;
 
     // Age filter
-    const age = staffAge(s); if(ageFilter!=='ALL' && !age)return false;
+    const age = staffAge(s); if (ageFilter !== 'ALL' && !age) return false;
     if (ageFilter === 'UNDER_30' && age !== null && age > 30) return false;
     if (ageFilter === '31_45' && (age !== null && (age < 31 || age > 45))) return false;
     if (ageFilter === 'OVER_45' && age !== null && age <= 45) return false;
 
     return true;
-  }),[availableStaffs,serviceFilters,starFilter,ageFilter,bookingClock,retry,selectedServiceId,selectedExtraKeys]);
+  }), [availableStaffs, serviceFilters, starFilter, ageFilter, bookingClock, retry, selectedServiceId, selectedExtraKeys]);
 
   // Header with visual step progress bar
   const renderHeader = (title: string, stepCurrent: number, stepTotal: number) => {
-    if(selectedMode==='MODE_B') { const setupCount=Math.max(1,setupSteps.length);stepCurrent=setupCount+stepCurrent-1;stepTotal=setupCount+5; }
+    if (selectedMode === 'MODE_B') { const setupCount = Math.max(1, setupSteps.length); stepCurrent = setupCount + stepCurrent - 1; stepTotal = setupCount + 5; }
     const progressPercent = `${Math.round(((stepCurrent + 1) / stepTotal) * 100)}%`;
     return (
       <View style={styles.headerWrapper}>
@@ -835,13 +836,13 @@ function ConnectedNewBooking({ catalog, addresses, retryBooking, aiDraft, addres
           </View>
         </View>
 
-        {!(selectedMode==='MODE_A'&&currentStep===5) && !!(submitError || ((selectedMode==='MODE_A'?currentStep>=5:currentStep>=4)&&quoteError)) && <Text style={{color:'#B91C1C',padding:12}}>{submitError || quoteError}</Text>}
-        {!createdBooking && quoteLoading && currentStep>=(selectedMode==='MODE_A'?5:4) && <Text accessibilityLiveRegion="polite" style={{padding:12,color:BrandColors.gray700}}>Đang kiểm tra lại giá và thời lượng. Thông tin đã chọn vẫn được giữ.</Text>}
-        {!createdBooking && !!addressRefreshError && <View style={{padding:12,gap:6}}><Text style={{color:'#9A3412'}}>Chưa cập nhật được địa chỉ. Thông tin bạn đang nhập vẫn được giữ.</Text><Pressable accessibilityRole="button" onPress={retryAddresses}><Text style={{color:BrandColors.primary,fontWeight:'700'}}>Tải lại địa chỉ</Text></Pressable></View>}
-        {!createdBooking && !!quoteError && <Pressable accessibilityRole="button" onPress={()=>setPricingAttempt(value=>value+1)} style={{padding:12}}><Text style={{color:BrandColors.primary,fontWeight:'700'}}>Kiểm tra lại giá · Giữ thông tin đã chọn</Text></Pressable>}
-        {!createdBooking && !!selectionTimeIssue && currentStep>=(selectedMode==='MODE_A'?2:3) && <View accessibilityRole="alert" style={{padding:12,backgroundColor:'#FFF7ED',gap:6}}>
-          <Text style={{color:'#9A3412'}}>Cần chọn lại giờ: {selectionTimeIssue} Thông tin dịch vụ của bạn vẫn được giữ.</Text>
-          <Pressable accessibilityRole="button" onPress={()=>{setSubmitError('');setTimingNotice(null);setCurrentStep(selectedMode==='MODE_A'?1:3);}}><Text style={{color:BrandColors.primary,fontWeight:'700'}}>Đổi ngày / giờ</Text></Pressable>
+        {!(selectedMode === 'MODE_A' && currentStep === 5) && !!(submitError || ((selectedMode === 'MODE_A' ? currentStep >= 5 : currentStep >= 4) && quoteError)) && <Text style={{ color: '#B91C1C', padding: 12 }}>{submitError || quoteError}</Text>}
+        {!createdBooking && quoteLoading && currentStep >= (selectedMode === 'MODE_A' ? 5 : 4) && <Text accessibilityLiveRegion="polite" style={{ padding: 12, color: BrandColors.gray700 }}>Đang kiểm tra lại giá và thời lượng. Thông tin đã chọn vẫn được giữ.</Text>}
+        {!createdBooking && !!addressRefreshError && <View style={{ padding: 12, gap: 6 }}><Text style={{ color: '#9A3412' }}>Chưa cập nhật được địa chỉ. Thông tin bạn đang nhập vẫn được giữ.</Text><Pressable accessibilityRole="button" onPress={retryAddresses}><Text style={{ color: BrandColors.primary, fontWeight: '700' }}>Tải lại địa chỉ</Text></Pressable></View>}
+        {!createdBooking && !!quoteError && <Pressable accessibilityRole="button" onPress={() => setPricingAttempt(value => value + 1)} style={{ padding: 12 }}><Text style={{ color: BrandColors.primary, fontWeight: '700' }}>Kiểm tra lại giá · Giữ thông tin đã chọn</Text></Pressable>}
+        {!createdBooking && !!selectionTimeIssue && currentStep >= (selectedMode === 'MODE_A' ? 2 : 3) && <View accessibilityRole="alert" style={{ padding: 12, backgroundColor: '#FFF7ED', gap: 6 }}>
+          <Text style={{ color: '#9A3412' }}>Cần chọn lại giờ: {selectionTimeIssue} Thông tin dịch vụ của bạn vẫn được giữ.</Text>
+          <Pressable accessibilityRole="button" onPress={() => { setSubmitError(''); setTimingNotice(null); setCurrentStep(selectedMode === 'MODE_A' ? 1 : 3); }}><Text style={{ color: BrandColors.primary, fontWeight: '700' }}>Đổi ngày / giờ</Text></Pressable>
         </View>}
         {/* Dynamic Progress Bar */}
         <View style={styles.progressBarTrack}>
@@ -855,32 +856,32 @@ function ConnectedNewBooking({ catalog, addresses, retryBooking, aiDraft, addres
   const renderAnimatedStep = (content: React.ReactNode) => (
     <KeyboardSafeLayout>
       {content}
-      {favouritePending && <FavouriteDurationPopup visible={true} fullPackage={(pendingPackage?.durationMinutes || 0)*quantity>=240} packageName={pendingPackage?.name || 'gói hiện tại'} shorterName={pendingShorter?.name} keep={keepFavouritePackage} lower={lowerFavouritePackage} />}
-      <BookingTimingPopup notice={timingNotice} close={()=>setTimingNotice(null)} adjust={()=>{const kind=timingNotice?.kind;setTimingNotice(null);setSubmitError('');triggerStepTransition(selectedMode==='MODE_A'?5:kind==='EXTRAS'?1:0);}} changeTime={()=>{setTimingNotice(null);setSubmitError('');triggerStepTransition(selectedMode==='MODE_A'?1:3);}} />
+      {favouritePending && <FavouriteDurationPopup visible={true} fullPackage={(pendingPackage?.durationMinutes || 0) * quantity >= 240} packageName={pendingPackage?.name || 'gói hiện tại'} shorterName={pendingShorter?.name} keep={keepFavouritePackage} lower={lowerFavouritePackage} />}
+      <BookingTimingPopup notice={timingNotice} close={() => setTimingNotice(null)} adjust={() => { const kind = timingNotice?.kind; setTimingNotice(null); setSubmitError(''); triggerStepTransition(selectedMode === 'MODE_A' ? 5 : kind === 'EXTRAS' ? 1 : 0); }} changeTime={() => { setTimingNotice(null); setSubmitError(''); triggerStepTransition(selectedMode === 'MODE_A' ? 1 : 3); }} />
     </KeyboardSafeLayout>
   );
 
   const applyPromotion = (input: string) => {
-    const code=input.trim().toUpperCase();
-    if(!code){setPromoFeedback('Vui lòng nhập mã ưu đãi.');return;}
-    const promotion=catalog.promotions.find(item=>item.code.toUpperCase()===code);
-    const amount=quoteReady?quote!.baseAmount+quote!.addOnAmount:(actualPackage?.price||0)*quantity+extraTotals.addOnsTotal+extraTotals.servicesTotal;
-    const issue=promotion?promotionIssue(promotion,service.id,amount):'';
-    if(issue){setPromoFeedback(issue);setPromotionFailures(previous=>({...previous,[code]:issue}));return;}
-    setPromoInput(code);setPromoFeedback('');setSelectedPromoCode(code);setPricingAttempt(value=>value+1);
+    const code = input.trim().toUpperCase();
+    if (!code) { setPromoFeedback('Vui lòng nhập mã ưu đãi.'); return; }
+    const promotion = catalog.promotions.find(item => item.code.toUpperCase() === code);
+    const amount = quoteReady ? quote!.baseAmount + quote!.addOnAmount : (actualPackage?.price || 0) * quantity + extraTotals.addOnsTotal + extraTotals.servicesTotal;
+    const issue = promotion ? promotionIssue(promotion, service.id, amount) : '';
+    if (issue) { setPromoFeedback(issue); setPromotionFailures(previous => ({ ...previous, [code]: issue })); return; }
+    setPromoInput(code); setPromoFeedback(''); setSelectedPromoCode(code); setPricingAttempt(value => value + 1);
   };
   const renderVoucherSectionInSummary = () => <View>
-    <BookingPromotions promotions={catalog.promotions} services={catalog.services} serviceId={service.id} amount={quoteReady?quote!.baseAmount+quote!.addOnAmount:(actualPackage?.price||0)*quantity+extraTotals.addOnsTotal+extraTotals.servicesTotal} input={promoInput} changeInput={setPromoInput} selectedCode={selectedPromoCode} applied={!!selectedPromoCode&&quoteReady} busy={quoteLoading} feedback={promoFeedback} failures={promotionFailures} apply={applyPromotion} clear={()=>{setSelectedPromoCode('');setPromoInput('');setPromoFeedback('');}} />
+    <BookingPromotions promotions={catalog.promotions} services={catalog.services} serviceId={service.id} amount={quoteReady ? quote!.baseAmount + quote!.addOnAmount : (actualPackage?.price || 0) * quantity + extraTotals.addOnsTotal + extraTotals.servicesTotal} input={promoInput} changeInput={setPromoInput} selectedCode={selectedPromoCode} applied={!!selectedPromoCode && quoteReady} busy={quoteLoading} feedback={promoFeedback} failures={promotionFailures} apply={applyPromotion} clear={() => { setSelectedPromoCode(''); setPromoInput(''); setPromoFeedback(''); }} />
   </View>;
 
   // =========================================================================
   // FLOW 0: Screen Chọn cách bắt đầu (Mode A vs Mode B)
   // =========================================================================
-  if(questionWizardOpen && serviceDetail && questionSteps.length>0) {
+  if (questionWizardOpen && serviceDetail && questionSteps.length > 0) {
     return <ServiceSetupWizard detail={serviceDetail} steps={questionSteps} index={questionIndex}
       answers={answers} packageId={selectedPackageId} quantity={unitQuantity} staffCount={1}
       setAnswers={updateFollowUpAnswers} setQuantity={setUnitQuantity} setStaffCount={setRequiredStaffCount} setPackage={setSelectedPackageId}
-      setIndex={setQuestionIndex} back={handleBack} complete={()=>setQuestionWizardOpen(false)} nextSection="Gói dịch vụ và công việc thêm" />;
+      setIndex={setQuestionIndex} back={handleBack} complete={() => setQuestionWizardOpen(false)} nextSection="Gói dịch vụ và công việc thêm" />;
   }
 
   if (selectedMode === null) {
@@ -900,7 +901,7 @@ function ConnectedNewBooking({ catalog, addresses, retryBooking, aiDraft, addres
               <BookingExitButton disabled={saving} />
               <Pressable
                 style={styles.giftBadgeBtn}
-                onPress={() => Alert.alert('Ưu đãi đang có', catalog.promotions.length ? catalog.promotions.map(p=>p.code+': '+p.description).join('\n') : 'Chưa có mã ưu đãi đang hoạt động.')}>
+                onPress={() => Alert.alert('Ưu đãi đang có', catalog.promotions.length ? catalog.promotions.map(p => p.code + ': ' + p.description).join('\n') : 'Chưa có mã ưu đãi đang hoạt động.')}>
                 <IconSymbol name="gift" size={16} color={BrandColors.primary} />
                 <Text style={styles.giftBadgeText}>Ưu đãi</Text>
               </Pressable>
@@ -1152,7 +1153,7 @@ function ConnectedNewBooking({ catalog, addresses, retryBooking, aiDraft, addres
                     <View style={styles.calendarHeader}>
                       <View style={styles.calendarMonthWrapper}>
                         <IconSymbol name="calendar" size={18} color={BrandColors.primary} />
-                        <Text style={styles.calendarMonthText}>{new Date(selectedDateIso+'T12:00:00+07:00').toLocaleDateString('vi-VN',{month:'long',year:'numeric'})}</Text>
+                        <Text style={styles.calendarMonthText}>{new Date(selectedDateIso + 'T12:00:00+07:00').toLocaleDateString('vi-VN', { month: 'long', year: 'numeric' })}</Text>
                       </View>
                       <View style={styles.calendarArrows}>
                         <Pressable style={styles.arrowBtn} hitSlop={6}>
@@ -1171,7 +1172,7 @@ function ConnectedNewBooking({ catalog, addresses, retryBooking, aiDraft, addres
                           <Pressable
                             key={idx}
                             style={[styles.calendarDayCell, isSelected && styles.calendarDaySelected]}
-                            disabled={!day.isCurrentMonth} onPress={() => {setSelectedDateStr(day.label);setSelectedDateIso(day.iso);}}>
+                            disabled={!day.isCurrentMonth} onPress={() => { setSelectedDateStr(day.label); setSelectedDateIso(day.iso); }}>
                             <Text
                               style={[
                                 styles.calendarDayName,
@@ -1198,12 +1199,12 @@ function ConnectedNewBooking({ catalog, addresses, retryBooking, aiDraft, addres
                   <View style={styles.timeSlotGrid}>
                     {TIME_SLOTS.map((slot) => {
                       const isSelected = slot === selectedTimeSlot;
-                      const slotIssue=customerSlotIssue(selectedDateIso+'T'+slot+':00+07:00',timePickerMinutes,bookingClock);
+                      const slotIssue = customerSlotIssue(selectedDateIso + 'T' + slot + ':00+07:00', timePickerMinutes, bookingClock);
                       return (
                         <Pressable
                           key={slot}
-                          disabled={!!slotIssue} accessibilityState={{disabled:!!slotIssue,selected:isSelected}}
-                          style={[styles.timeSlotPill, isSelected && styles.timeSlotPillSelected,!!slotIssue&&{opacity:0.35}]}
+                          disabled={!!slotIssue} accessibilityState={{ disabled: !!slotIssue, selected: isSelected }}
+                          style={[styles.timeSlotPill, isSelected && styles.timeSlotPillSelected, !!slotIssue && { opacity: 0.35 }]}
                           onPress={() => setSelectedTimeSlot(slot)}>
                           <IconSymbol
                             name="clock"
@@ -1223,8 +1224,8 @@ function ConnectedNewBooking({ catalog, addresses, retryBooking, aiDraft, addres
                   </View>
 
                   <Text style={styles.sectionHeaderTitle}>Thời lượng dự kiến</Text>
-                  <View style={styles.durationChoiceRow}>{[60,120,180,240].map(minutes=><Pressable key={minutes} accessibilityRole="button" accessibilityState={{selected:discoveryMinutes===minutes}} style={[styles.durationChoiceChip,discoveryMinutes===minutes&&styles.staffServiceChipActive]} onPress={()=>setDiscoveryMinutes(minutes)}><Text style={[styles.staffServiceChipText,discoveryMinutes===minutes&&styles.staffServiceChipTextActive]}>{minutes/60} giờ</Text></Pressable>)}</View>
-                  <Text style={styles.stepSubtitleNote}>Chỉ hiện nhân viên rảnh trọn {discoveryMinutes/60} giờ từ {selectedTimeSlot}. Khi chọn gói hoặc thêm dịch vụ, hệ thống sẽ kiểm tra lại toàn bộ thời lượng thực tế.</Text>
+                  <View style={styles.durationChoiceRow}>{[60, 120, 180, 240].map(minutes => <Pressable key={minutes} accessibilityRole="button" accessibilityState={{ selected: discoveryMinutes === minutes }} style={[styles.durationChoiceChip, discoveryMinutes === minutes && styles.staffServiceChipActive]} onPress={() => setDiscoveryMinutes(minutes)}><Text style={[styles.staffServiceChipText, discoveryMinutes === minutes && styles.staffServiceChipTextActive]}>{minutes / 60} giờ</Text></Pressable>)}</View>
+                  <Text style={styles.stepSubtitleNote}>Chỉ hiện nhân viên rảnh trọn {discoveryMinutes / 60} giờ từ {selectedTimeSlot}. Khi chọn gói hoặc thêm dịch vụ, hệ thống sẽ kiểm tra lại toàn bộ thời lượng thực tế.</Text>
                   {/* Matching Note */}
                   <View style={styles.matchingNoticeBox}>
                     <IconSymbol name="info" size={18} color={BrandColors.primary} />
@@ -1418,7 +1419,7 @@ function ConnectedNewBooking({ catalog, addresses, retryBooking, aiDraft, addres
                     </View>
                     <Pressable accessibilityRole="button" onPress={() => router.replace('/(tabs)')} style={styles.retryCancel}><Text style={styles.retryCancelText}>Hủy đặt dịch vụ, về trang chủ</Text></Pressable>
                   </View>}
-                  {staffLoading ? <View style={styles.emptyFilterBox}><ActivityIndicator color={BrandColors.primary}/><Text style={styles.emptyFilterText}>Đang kiểm tra lịch rảnh, khu vực và dịch vụ của nhân viên…</Text></View> : staffError ? <View style={styles.emptyFilterBox}><Text style={styles.emptyFilterText}>{staffError}</Text><Pressable style={styles.resetFilterBtn} onPress={()=>setStaffAttempt(value=>value+1)}><Text style={styles.resetFilterBtnText}>Thử lại</Text></Pressable></View> : filteredStaffs.length === 0 ? (
+                  {staffLoading ? <View style={styles.emptyFilterBox}><ActivityIndicator color={BrandColors.primary} /><Text style={styles.emptyFilterText}>Đang kiểm tra lịch rảnh, khu vực và dịch vụ của nhân viên…</Text></View> : staffError ? <View style={styles.emptyFilterBox}><Text style={styles.emptyFilterText}>{staffError}</Text><Pressable style={styles.resetFilterBtn} onPress={() => setStaffAttempt(value => value + 1)}><Text style={styles.resetFilterBtnText}>Thử lại</Text></Pressable></View> : filteredStaffs.length === 0 ? (
                     <View style={styles.emptyFilterBox}>
                       <IconSymbol name="warning" size={32} color={BrandColors.gray400} />
                       <Text style={styles.emptyFilterText}>Không có nhân viên phù hợp với bộ lọc</Text>
@@ -1447,9 +1448,9 @@ function ConnectedNewBooking({ catalog, addresses, retryBooking, aiDraft, addres
                             key={staff.id}
                             style={[styles.bigStaffCard, isSelected && styles.bigStaffCardSelected]}
                             onPress={() => {
-                              setSelectedStaffId(staff.id);setPickedStaff(staff);
-                              const preferred=staff.eligibleServices?.find(item=>serviceFilters.includes(item.id))||staff.eligibleServices?.find(item=>item.id===service.id)||staff.eligibleServices?.[0];
-                              if(preferred){chooseService(preferred.id);if(!retry || preferred.id!==retry.serviceId){const pack=getPackagesByServiceId(preferred.id).find(item=>item.durationMinutes===discoveryMinutes)||getPackagesByServiceId(preferred.id)[0];if(pack)setSelectedDurationHours(pack.durationHours);}}
+                              setSelectedStaffId(staff.id); setPickedStaff(staff);
+                              const preferred = staff.eligibleServices?.find(item => serviceFilters.includes(item.id)) || staff.eligibleServices?.find(item => item.id === service.id) || staff.eligibleServices?.[0];
+                              if (preferred) { chooseService(preferred.id); if (!retry || preferred.id !== retry.serviceId) { const pack = getPackagesByServiceId(preferred.id).find(item => item.durationMinutes === discoveryMinutes) || getPackagesByServiceId(preferred.id)[0]; if (pack) setSelectedDurationHours(pack.durationHours); } }
                               triggerStepTransition(4);
                             }}>
                             {/* Top: Avatar lớn + Thông tin chính */}
@@ -1469,7 +1470,7 @@ function ConnectedNewBooking({ catalog, addresses, retryBooking, aiDraft, addres
                                 </Text>
 
                                 <View style={styles.bigRatingRow}>
-                                  <Text style={styles.bigRatingBadge}>⭐ {staff.rating}★</Text>
+                                  <Text style={styles.bigRatingBadge}>⭐ {staff.rating.toFixed(1)}★</Text>
                                   <Text style={styles.bigReviewCount}>({staff.reviewCount} đánh giá)</Text>
                                 </View>
                               </View>
@@ -1555,7 +1556,7 @@ function ConnectedNewBooking({ catalog, addresses, retryBooking, aiDraft, addres
                   <View style={styles.statsRow}>
                     <View style={styles.statCard}>
                       <IconSymbol name="star" size={16} color={BrandColors.accent} />
-                      <Text style={styles.statValue}>{selectedStaff.rating}★</Text>
+                      <Text style={styles.statValue}>{selectedStaff.rating.toFixed(1)}★</Text>
                       <Text style={styles.statLabel}>Đánh giá</Text>
                     </View>
                     <View style={styles.statCard}>
@@ -1575,7 +1576,7 @@ function ConnectedNewBooking({ catalog, addresses, retryBooking, aiDraft, addres
                     </View>
                   </View>
 
-                  <View style={styles.bioCard}><Text style={styles.bioHeading}>Thông tin nhân viên</Text><Text style={styles.bioContent}>Độ tuổi: {staffAgeLabel(selectedStaff)}</Text><Text style={styles.bioContent}>Giới tính: {selectedStaff.gender === 'FEMALE' ? 'Nữ' : selectedStaff.gender === 'MALE' ? 'Nam' : 'Khác'}</Text>{!!selectedStaff.operatingDistricts.length&&<Text style={styles.bioContent}>Khu vực làm việc: {selectedStaff.operatingDistricts.join(', ')}</Text>}</View>
+                  <View style={styles.bioCard}><Text style={styles.bioHeading}>Thông tin nhân viên</Text><Text style={styles.bioContent}>Độ tuổi: {staffAgeLabel(selectedStaff)}</Text><Text style={styles.bioContent}>Giới tính: {selectedStaff.gender === 'FEMALE' ? 'Nữ' : selectedStaff.gender === 'MALE' ? 'Nam' : 'Khác'}</Text>{!!selectedStaff.operatingDistricts.length && <Text style={styles.bioContent}>Khu vực làm việc: {selectedStaff.operatingDistricts.join(', ')}</Text>}</View>
                   {/* Bio Section */}
                   <View style={styles.bioCard}>
                     <View style={styles.bioHeaderRow}>
@@ -1614,7 +1615,7 @@ function ConnectedNewBooking({ catalog, addresses, retryBooking, aiDraft, addres
                     </View>
                     {!!staffReviewResource.error && <Text>{staffReviewResource.error}</Text>}
                     {!staffReviewResource.data?.length && <Text>Chưa có nhận xét được công bố.</Text>}
-                    {(staffReviewResource.data || []).slice(0,3).map(review=><View key={review.id} style={styles.reviewSnippet}><View style={styles.reviewAuthorRow}><Text style={styles.reviewAuthor}>Khách hàng</Text><RatingStars rating={review.rating} size={12}/></View><Text style={styles.reviewSnippetText}>{review.comment}</Text></View>)}
+                    {(staffReviewResource.data || []).slice(0, 3).map(review => <View key={review.id} style={styles.reviewSnippet}><View style={styles.reviewAuthorRow}><Text style={styles.reviewAuthor}>Khách hàng</Text><RatingStars rating={review.rating} size={12} /></View><Text style={styles.reviewSnippetText}>{review.comment}</Text></View>)}
 
                   </View>
 
@@ -1658,124 +1659,124 @@ function ConnectedNewBooking({ catalog, addresses, retryBooking, aiDraft, addres
             {renderHeader('Thời lượng & Dịch vụ bổ trợ', 5, 9)}
             {renderAnimatedStep(
               <KeyboardSafeLayout>
-              <View style={styles.stepContainer}>
-                <ScrollView ref={modeAOptionsScroll} contentContainerStyle={styles.stepContent} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-                  <View style={styles.summaryDetailCard}>
-                    <Text style={styles.sectionHeaderTitle}>Dịch vụ nhân viên có thể thực hiện</Text>
-                    <Text style={styles.stepSubtitleNote}>Chọn 1 dịch vụ bạn muốn nhân viên thực hiện trong ca này</Text>
-                    <View style={styles.staffServiceGrid}>{(pickedStaff?.eligibleServices||selectedStaff.eligibleServices||[]).map(item=><Pressable key={item.id} style={[styles.staffServiceChip,item.id===service.id&&styles.staffServiceChipActive]} onPress={()=>chooseService(item.id)}><Text numberOfLines={1} style={[styles.staffServiceChipText,item.id===service.id&&styles.staffServiceChipTextActive]}>{item.id===service.id?'✓ ':''}{item.name}</Text></Pressable>)}</View>
-                  </View>
-                  {modeAAreaFields.length > 0 && <View style={styles.summaryDetailCard}>
-                    <ServiceQuestions fields={modeAAreaFields} values={answers} change={next => {
-                      setAnswers(next);
-                      setSubmitError('');
-                    }} />
-                    {!!modeAAreaIssue && (String(answers.areaM2 ?? '').trim() || submitError === modeAAreaIssue) &&
-                      <Text accessibilityRole="alert" style={styles.selectionWarningText}>{modeAAreaIssue}</Text>}
-                    <ServiceRecommendation resource={recommendation} packageId={actualPackage?.id || ''} quantity={quantity} staffCount={1} apply={applyRecommendedOption} fixedStaff />
-                  </View>}
-                  {serviceDetail?.service.priceUnit==='ITEM' && <ServiceQuantity value={unitQuantity} change={setUnitQuantity} />}
-                  {questionSteps.length>0 && <View style={styles.summaryDetailCard}>
-                    <Text style={styles.sectionHeaderTitle}>Yêu cầu riêng cho dịch vụ</Text>
-                    <Text style={styles.stepSubtitleNote}>Chúng tôi sẽ hướng dẫn bạn chọn từng thông tin trên một màn hình riêng.</Text>
-                    <Pressable accessibilityRole="button" style={styles.ctaPrimaryBtn} onPress={() => openFollowUpQuestions()}><LinearGradient colors={BrandColors.primaryGradient} style={styles.gradientBtn}><Text style={styles.ctaPrimaryText}>{modeAFollowUpIssue?'Bắt đầu chọn thông tin →':'Xem lại / Chỉnh sửa thông tin →'}</Text></LinearGradient></Pressable>
-                    {!modeAFollowUpIssue && <View style={{ marginTop: 12 }}><ServiceAnswersSummary fields={followUpFields} values={answers} /></View>}
-                  </View>}
-                  {staffLoading&&<Text style={styles.stepSubtitleNote}>Đang kiểm tra lại toàn bộ thời lượng…</Text>}
-                  {/* Duration selection */}
-                  <Text style={styles.sectionHeaderTitle}>Gói dịch vụ & Thời lượng</Text>
-                  <Text style={styles.stepSubtitleNote}>
-                    Chọn gói và thời lượng phù hợp với nhu cầu của bạn
-                  </Text>
+                <View style={styles.stepContainer}>
+                  <ScrollView ref={modeAOptionsScroll} contentContainerStyle={styles.stepContent} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+                    <View style={styles.summaryDetailCard}>
+                      <Text style={styles.sectionHeaderTitle}>Dịch vụ nhân viên có thể thực hiện</Text>
+                      <Text style={styles.stepSubtitleNote}>Chọn 1 dịch vụ bạn muốn nhân viên thực hiện trong ca này</Text>
+                      <View style={styles.staffServiceGrid}>{(pickedStaff?.eligibleServices || selectedStaff.eligibleServices || []).map(item => <Pressable key={item.id} style={[styles.staffServiceChip, item.id === service.id && styles.staffServiceChipActive]} onPress={() => chooseService(item.id)}><Text numberOfLines={1} style={[styles.staffServiceChipText, item.id === service.id && styles.staffServiceChipTextActive]}>{item.id === service.id ? '✓ ' : ''}{item.name}</Text></Pressable>)}</View>
+                    </View>
+                    {modeAAreaFields.length > 0 && <View style={styles.summaryDetailCard}>
+                      <ServiceQuestions fields={modeAAreaFields} values={answers} change={next => {
+                        setAnswers(next);
+                        setSubmitError('');
+                      }} />
+                      {!!modeAAreaIssue && (String(answers.areaM2 ?? '').trim() || submitError === modeAAreaIssue) &&
+                        <Text accessibilityRole="alert" style={styles.selectionWarningText}>{modeAAreaIssue}</Text>}
+                      <ServiceRecommendation resource={recommendation} packageId={actualPackage?.id || ''} quantity={quantity} staffCount={1} apply={applyRecommendedOption} fixedStaff />
+                    </View>}
+                    {serviceDetail?.service.priceUnit === 'ITEM' && <ServiceQuantity value={unitQuantity} change={setUnitQuantity} />}
+                    {questionSteps.length > 0 && <View style={styles.summaryDetailCard}>
+                      <Text style={styles.sectionHeaderTitle}>Yêu cầu riêng cho dịch vụ</Text>
+                      <Text style={styles.stepSubtitleNote}>Chúng tôi sẽ hướng dẫn bạn chọn từng thông tin trên một màn hình riêng.</Text>
+                      <Pressable accessibilityRole="button" style={styles.ctaPrimaryBtn} onPress={() => openFollowUpQuestions()}><LinearGradient colors={BrandColors.primaryGradient} style={styles.gradientBtn}><Text style={styles.ctaPrimaryText}>{modeAFollowUpIssue ? 'Bắt đầu chọn thông tin →' : 'Xem lại / Chỉnh sửa thông tin →'}</Text></LinearGradient></Pressable>
+                      {!modeAFollowUpIssue && <View style={{ marginTop: 12 }}><ServiceAnswersSummary fields={followUpFields} values={answers} /></View>}
+                    </View>}
+                    {staffLoading && <Text style={styles.stepSubtitleNote}>Đang kiểm tra lại toàn bộ thời lượng…</Text>}
+                    {/* Duration selection */}
+                    <Text style={styles.sectionHeaderTitle}>Gói dịch vụ & Thời lượng</Text>
+                    <Text style={styles.stepSubtitleNote}>
+                      Chọn gói và thời lượng phù hợp với nhu cầu của bạn
+                    </Text>
 
-                  <View style={styles.durationCardsContainer}>
-                    {CLEANING_DURATIONS.map((dur) => {
-                      const isSelected = actualPackage?.id === dur.packageId;
-                      return (
-                        <Pressable
-                          key={dur.packageId}
-                          style={[styles.durationCard, isSelected && styles.durationCardSelected]}
-                          onPress={() => selectFavouritePackage(dur.hours,dur.packageId)}>
-                          <View style={styles.durationCardHeader}>
-                            <View style={styles.durationTitleGroup}>
-                              <Text
-                                style={[
-                                  styles.durationHoursText,
-                                  isSelected && styles.durationHoursTextSelected,
-                                ]}>
-                                {dur.title}
-                              </Text>
-                              <View style={[styles.durationClockBadge, isSelected && styles.areaBadgeSelected]}>
-                                <IconSymbol name="clock" size={14} color={isSelected ? BrandColors.primaryDark : BrandColors.gray600} />
-                              </View>
-                              {!!dur.area && <View style={[styles.areaBadge, isSelected && styles.areaBadgeSelected]}>
+                    <View style={styles.durationCardsContainer}>
+                      {CLEANING_DURATIONS.map((dur) => {
+                        const isSelected = actualPackage?.id === dur.packageId;
+                        return (
+                          <Pressable
+                            key={dur.packageId}
+                            style={[styles.durationCard, isSelected && styles.durationCardSelected]}
+                            onPress={() => selectFavouritePackage(dur.hours, dur.packageId)}>
+                            <View style={styles.durationCardHeader}>
+                              <View style={styles.durationTitleGroup}>
                                 <Text
                                   style={[
-                                    styles.areaBadgeText,
-                                    isSelected && styles.areaBadgeTextSelected,
+                                    styles.durationHoursText,
+                                    isSelected && styles.durationHoursTextSelected,
                                   ]}>
-                                  {dur.area}
+                                  {dur.title}
                                 </Text>
-                              </View>}
-                            </View>
-                            {dur.isPopular && (
-                              <View style={styles.popularBadge}>
-                                <Text style={styles.popularBadgeText}>Phổ biến nhất</Text>
+                                <View style={[styles.durationClockBadge, isSelected && styles.areaBadgeSelected]}>
+                                  <IconSymbol name="clock" size={14} color={isSelected ? BrandColors.primaryDark : BrandColors.gray600} />
+                                </View>
+                                {!!dur.area && <View style={[styles.areaBadge, isSelected && styles.areaBadgeSelected]}>
+                                  <Text
+                                    style={[
+                                      styles.areaBadgeText,
+                                      isSelected && styles.areaBadgeTextSelected,
+                                    ]}>
+                                    {dur.area}
+                                  </Text>
+                                </View>}
                               </View>
-                            )}
-                          </View>
-
-                          <Text style={styles.durationUnitType}>{dur.unitType}</Text>
-                          <Text style={styles.durationDesc}>{dur.desc}</Text>
-
-                          <View style={styles.durationCardFooter}>
-                            <Text
-                              style={[
-                                styles.durationPriceText,
-                                isSelected && styles.durationPriceTextSelected,
-                              ]}>
-                              {formatVND(dur.price)}
-                            </Text>
-                            <View style={[styles.radioCircle, isSelected && styles.radioCircleSelected]}>
-                              {isSelected && <View style={styles.radioInnerDot} />}
+                              {dur.isPopular && (
+                                <View style={styles.popularBadge}>
+                                  <Text style={styles.popularBadgeText}>Phổ biến nhất</Text>
+                                </View>
+                              )}
                             </View>
-                          </View>
-                        {isSelected && !!selectionWarning && selectionTimingNotice?.kind!=='EXTRAS' && <View style={styles.selectionWarningBox}><Text accessibilityRole="alert" style={styles.selectionWarningText}>{selectionWarning}</Text></View>}
-                        </Pressable>
-                      );
-                    })}
-                  </View>
 
-                  <SmartExtras
-                    warning={favouriteIssue || (selectionTimingNotice?.kind==='EXTRAS'?selectionWarning:undefined)}
-                    key={service.id}
-                    options={selectedMode==='MODE_A'?extraOptions.filter(option=>option.kind!=='SERVICE'||pickedStaff?.eligibleServices?.some(skill=>skill.id===option.id)):extraOptions}
-                    selectedKeys={selectedExtraKeys}
-                    onToggle={toggleExtra}
-                    onClear={() => setSelectedExtraKeys([])}
-                  />
-                </ScrollView>
+                            <Text style={styles.durationUnitType}>{dur.unitType}</Text>
+                            <Text style={styles.durationDesc}>{dur.desc}</Text>
 
-                {/* USER REQUIREMENT 4: DƯỚI NÚT TIẾP THEO CÓ HIỂN THỊ SỐ TIỀN ƯỚC TÍNH LUÔN CẬP NHẬT KHI THÊM BỚT ADDON */}
-                <SafeAreaView style={styles.bottomBarWithEstimate} edges={['bottom']}>
-                  <View style={styles.estimateCol}>
-                    <Text style={styles.estimateLabel}>Tạm tính ước tính:</Text>
-                    <Text style={styles.estimateAmountVal}>{formatVND(subtotal)}</Text>
-                    <Text style={styles.estimateNoteText}>
-                      {selectedDurationHours} giờ • {service.name} ({formatVND(basePrice)})
-                      {extraTotals.selected.length > 0 ? ` + ${extraTotals.selected.length} mục chọn thêm` : ' • Không chọn thêm'}
-                    </Text>
-                    {!!selectionWarning && <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.selectionWarningText}>{selectionTimingNotice?.title || selectionWarning}{selectionTimingNotice?.kind==='EXTRAS'?' · Bỏ bớt dịch vụ thêm.':selectionTimingNotice?.kind==='PACKAGE'?' · Chọn gói ngắn hơn.':selectionTimingNotice?.kind==='DATE'||selectionTimingNotice?.kind==='TIME'?' · Chọn lại ngày giờ.':''}</Text>}
-                  </View>
-                  <Pressable
-                    style={styles.ctaEstimateBtn}
-                    onPress={() => triggerStepTransition(6)}>
-                    <LinearGradient colors={BrandColors.primaryGradient} style={styles.gradientBtn}>
-                      <Text style={styles.ctaPrimaryText}>Tiếp tục (Tóm tắt) ›</Text>
-                    </LinearGradient>
-                  </Pressable>
-                </SafeAreaView>
-              </View>
+                            <View style={styles.durationCardFooter}>
+                              <Text
+                                style={[
+                                  styles.durationPriceText,
+                                  isSelected && styles.durationPriceTextSelected,
+                                ]}>
+                                {formatVND(dur.price)}
+                              </Text>
+                              <View style={[styles.radioCircle, isSelected && styles.radioCircleSelected]}>
+                                {isSelected && <View style={styles.radioInnerDot} />}
+                              </View>
+                            </View>
+                            {isSelected && !!selectionWarning && selectionTimingNotice?.kind !== 'EXTRAS' && <View style={styles.selectionWarningBox}><Text accessibilityRole="alert" style={styles.selectionWarningText}>{selectionWarning}</Text></View>}
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+
+                    <SmartExtras
+                      warning={favouriteIssue || (selectionTimingNotice?.kind === 'EXTRAS' ? selectionWarning : undefined)}
+                      key={service.id}
+                      options={selectedMode === 'MODE_A' ? extraOptions.filter(option => option.kind !== 'SERVICE' || pickedStaff?.eligibleServices?.some(skill => skill.id === option.id)) : extraOptions}
+                      selectedKeys={selectedExtraKeys}
+                      onToggle={toggleExtra}
+                      onClear={() => setSelectedExtraKeys([])}
+                    />
+                  </ScrollView>
+
+                  {/* USER REQUIREMENT 4: DƯỚI NÚT TIẾP THEO CÓ HIỂN THỊ SỐ TIỀN ƯỚC TÍNH LUÔN CẬP NHẬT KHI THÊM BỚT ADDON */}
+                  <SafeAreaView style={styles.bottomBarWithEstimate} edges={['bottom']}>
+                    <View style={styles.estimateCol}>
+                      <Text style={styles.estimateLabel}>Tạm tính ước tính:</Text>
+                      <Text style={styles.estimateAmountVal}>{formatVND(subtotal)}</Text>
+                      <Text style={styles.estimateNoteText}>
+                        {selectedDurationHours} giờ • {service.name} ({formatVND(basePrice)})
+                        {extraTotals.selected.length > 0 ? ` + ${extraTotals.selected.length} mục chọn thêm` : ' • Không chọn thêm'}
+                      </Text>
+                      {!!selectionWarning && <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.selectionWarningText}>{selectionTimingNotice?.title || selectionWarning}{selectionTimingNotice?.kind === 'EXTRAS' ? ' · Bỏ bớt dịch vụ thêm.' : selectionTimingNotice?.kind === 'PACKAGE' ? ' · Chọn gói ngắn hơn.' : selectionTimingNotice?.kind === 'DATE' || selectionTimingNotice?.kind === 'TIME' ? ' · Chọn lại ngày giờ.' : ''}</Text>}
+                    </View>
+                    <Pressable
+                      style={styles.ctaEstimateBtn}
+                      onPress={() => triggerStepTransition(6)}>
+                      <LinearGradient colors={BrandColors.primaryGradient} style={styles.gradientBtn}>
+                        <Text style={styles.ctaPrimaryText}>Tiếp tục (Tóm tắt) ›</Text>
+                      </LinearGradient>
+                    </Pressable>
+                  </SafeAreaView>
+                </View>
               </KeyboardSafeLayout>
             )}
           </SafeAreaView>
@@ -1801,7 +1802,7 @@ function ConnectedNewBooking({ catalog, addresses, retryBooking, aiDraft, addres
                         <Badge label="Tự chọn nhân viên" variant="primary" size="sm" />
                       </View>
                       <Text style={styles.summaryStaffSub}>
-                        {staffAgeLabel(selectedStaff)} • {selectedStaff.rating}★
+                        {staffAgeLabel(selectedStaff)} • {selectedStaff.rating.toFixed(1)}★
                       </Text>
                     </View>
                   </View>
@@ -2073,12 +2074,12 @@ function ConnectedNewBooking({ catalog, addresses, retryBooking, aiDraft, addres
       );
     }
     if (currentStep === 0 && serviceDetail) {
-      return <ServiceSetupWizard detail={serviceDetail} steps={setupSteps} index={serviceSetupIndex} totalSteps={setupSteps.length+5}
+      return <ServiceSetupWizard detail={serviceDetail} steps={setupSteps} index={serviceSetupIndex} totalSteps={setupSteps.length + 5}
         recommendation={recommendation} applyRecommendation={applyRecommendedOption}
         answers={answers} packageId={selectedPackageId} quantity={unitQuantity} staffCount={requiredStaffCount}
         setAnswers={setAnswers} setQuantity={setUnitQuantity} setStaffCount={setRequiredStaffCount}
-        setPackage={id=>{setSelectedPackageId(id);const pack=packages.find(item=>item.id===id);setRequiredStaffCount(count=>Math.max(count,pack?.defaultStaffCount || 1));}}
-        setIndex={setServiceSetupIndex} back={handleBack} complete={()=>triggerStepTransition(1)} nextSection="Dịch vụ bổ sung"
+        setPackage={id => { setSelectedPackageId(id); const pack = packages.find(item => item.id === id); setRequiredStaffCount(count => Math.max(count, pack?.defaultStaffCount || 1)); }}
+        setIndex={setServiceSetupIndex} back={handleBack} complete={() => triggerStepTransition(1)} nextSection="Dịch vụ bổ sung"
         reviewAll={ai && !reviewAiSetup ? () => { setReviewAiSetup(true); setServiceSetupIndex(0); } : undefined} />;
     }
 
@@ -2221,7 +2222,7 @@ function ConnectedNewBooking({ catalog, addresses, retryBooking, aiDraft, addres
                     <View style={styles.calendarHeader}>
                       <View style={styles.calendarMonthWrapper}>
                         <IconSymbol name="calendar" size={18} color={BrandColors.primary} />
-                        <Text style={styles.calendarMonthText}>{new Date(selectedDateIso+'T12:00:00+07:00').toLocaleDateString('vi-VN',{month:'long',year:'numeric'})}</Text>
+                        <Text style={styles.calendarMonthText}>{new Date(selectedDateIso + 'T12:00:00+07:00').toLocaleDateString('vi-VN', { month: 'long', year: 'numeric' })}</Text>
                       </View>
                       <View style={styles.calendarArrows}>
                         <Pressable style={styles.arrowBtn} hitSlop={6}>
@@ -2240,7 +2241,7 @@ function ConnectedNewBooking({ catalog, addresses, retryBooking, aiDraft, addres
                           <Pressable
                             key={idx}
                             style={[styles.calendarDayCell, isSelected && styles.calendarDaySelected]}
-                            disabled={!day.isCurrentMonth} onPress={() => {setSelectedDateStr(day.label);setSelectedDateIso(day.iso);}}>
+                            disabled={!day.isCurrentMonth} onPress={() => { setSelectedDateStr(day.label); setSelectedDateIso(day.iso); }}>
                             <Text
                               style={[
                                 styles.calendarDayName,
@@ -2266,12 +2267,12 @@ function ConnectedNewBooking({ catalog, addresses, retryBooking, aiDraft, addres
                   <View style={styles.timeSlotGrid}>
                     {TIME_SLOTS.map((slot) => {
                       const isSelected = slot === selectedTimeSlot;
-                      const slotIssue=customerSlotIssue(selectedDateIso+'T'+slot+':00+07:00',timePickerMinutes,bookingClock);
+                      const slotIssue = customerSlotIssue(selectedDateIso + 'T' + slot + ':00+07:00', timePickerMinutes, bookingClock);
                       return (
                         <Pressable
                           key={slot}
-                          disabled={!!slotIssue} accessibilityState={{disabled:!!slotIssue,selected:isSelected}}
-                          style={[styles.timeSlotPill, isSelected && styles.timeSlotPillSelected,!!slotIssue&&{opacity:0.35}]}
+                          disabled={!!slotIssue} accessibilityState={{ disabled: !!slotIssue, selected: isSelected }}
+                          style={[styles.timeSlotPill, isSelected && styles.timeSlotPillSelected, !!slotIssue && { opacity: 0.35 }]}
                           onPress={() => setSelectedTimeSlot(slot)}>
                           <IconSymbol
                             name="clock"
@@ -2485,7 +2486,7 @@ function ConnectedNewBooking({ catalog, addresses, retryBooking, aiDraft, addres
                     disabled={saving || !quoteReady || quoteLoading} onPress={() => void submitBooking()}>
                     <LinearGradient colors={BrandColors.primaryGradient} style={styles.gradientBtn}>
                       <Text style={styles.ctaPrimaryText}>
-                        {saving ? 'Đang lưu lịch...' : 'Xác nhận & Đăng việc ('+(quoteReady ? formatVND(totalAmount) : 'Chờ báo giá')+')'}
+                        {saving ? 'Đang lưu lịch...' : 'Xác nhận & Đăng việc (' + (quoteReady ? formatVND(totalAmount) : 'Chờ báo giá') + ')'}
                       </Text>
                     </LinearGradient>
                   </Pressable>
@@ -2521,11 +2522,11 @@ function ConnectedNewBooking({ catalog, addresses, retryBooking, aiDraft, addres
                     </View>
                   </View>
                   {modeBAcceptedStaff.map(assignment => {
-                    const staff=assignment.staffSnapshot || {};
+                    const staff = assignment.staffSnapshot || {};
                     return <View key={assignment.staffId} style={styles.matchedStaffProfile}>
                       <Image source={remoteImageSource(String(staff.avatar || ''))} style={styles.matchedStaffAvatar} />
                       <View style={styles.matchedStaffInfo}>
-                        <Text style={styles.matchedStaffName}>{String(staff.fullName || 'Nhân viên #'+assignment.staffId)}</Text>
+                        <Text style={styles.matchedStaffName}>{String(staff.fullName || 'Nhân viên #' + assignment.staffId)}</Text>
                         {typeof staff.reviewCount === 'number' && <Text style={styles.matchedStaffMeta}>{staff.reviewCount} lượt đánh giá</Text>}
                       </View>
                     </View>;
@@ -2596,7 +2597,7 @@ function ConnectedNewBooking({ catalog, addresses, retryBooking, aiDraft, addres
                 </LinearGradient>
               </View>
 
-              <Text style={styles.radarTitle}>{createdBooking && ['CANCELLED','NO_STAFF_FOUND','REJECTED','REFUNDED'].includes(createdBooking.status) ? 'LỊCH ĐÃ KẾT THÚC' : 'ĐANG CHỜ NHÂN VIÊN NHẬN LỊCH'}</Text>
+              <Text style={styles.radarTitle}>{createdBooking && ['CANCELLED', 'NO_STAFF_FOUND', 'REJECTED', 'REFUNDED'].includes(createdBooking.status) ? 'LỊCH ĐÃ KẾT THÚC' : 'ĐANG CHỜ NHÂN VIÊN NHẬN LỊCH'}</Text>
               <Text style={styles.radarStatusText}>{radarStatusText}</Text>
 
               <View style={styles.radarInfoBox}>
@@ -2622,7 +2623,7 @@ function ConnectedNewBooking({ catalog, addresses, retryBooking, aiDraft, addres
 
               {createdBooking && <>
                 <Text style={styles.radarNoteText}>Đã lưu lịch {createdBooking.bookingCode} • Đã nhận {modeBAcceptedStaff.length}/{createdBooking.requiredStaffCount} nhân viên</Text>
-                <Pressable style={styles.matchPreviewButton} onPress={() => router.replace(('/booking/'+createdBooking.id) as never)}>
+                <Pressable style={styles.matchPreviewButton} onPress={() => router.replace(('/booking/' + createdBooking.id) as never)}>
                   <Text style={styles.matchPreviewButtonText}>Xem lịch đã đặt</Text>
                 </Pressable>
                 <Pressable style={styles.matchPreviewButton} onPress={() => router.replace('/(tabs)')}>
@@ -3280,7 +3281,7 @@ const styles = StyleSheet.create({
     color: BrandColors.white,
   },
 
-    // Top Staff Notice
+  // Top Staff Notice
   topStaffNoticeRow: {
     flexDirection: 'row',
     alignItems: 'center',
