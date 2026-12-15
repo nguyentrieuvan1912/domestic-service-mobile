@@ -1469,7 +1469,7 @@ function ConnectedNewBooking({ catalog, addresses, retryBooking, aiDraft, addres
                                 </Text>
 
                                 <View style={styles.bigRatingRow}>
-                                  <Text style={styles.bigRatingBadge}>⭐ {staff.rating}★</Text>
+                                  <Text style={styles.bigRatingBadge}>⭐ {staff.rating.toFixed(1)}★</Text>
                                   <Text style={styles.bigReviewCount}>({staff.reviewCount} đánh giá)</Text>
                                 </View>
                               </View>
@@ -1555,7 +1555,7 @@ function ConnectedNewBooking({ catalog, addresses, retryBooking, aiDraft, addres
                   <View style={styles.statsRow}>
                     <View style={styles.statCard}>
                       <IconSymbol name="star" size={16} color={BrandColors.accent} />
-                      <Text style={styles.statValue}>{selectedStaff.rating}★</Text>
+                      <Text style={styles.statValue}>{selectedStaff.rating.toFixed(1)}★</Text>
                       <Text style={styles.statLabel}>Đánh giá</Text>
                     </View>
                     <View style={styles.statCard}>
@@ -1801,7 +1801,7 @@ function ConnectedNewBooking({ catalog, addresses, retryBooking, aiDraft, addres
                         <Badge label="Tự chọn nhân viên" variant="primary" size="sm" />
                       </View>
                       <Text style={styles.summaryStaffSub}>
-                        {staffAgeLabel(selectedStaff)} • {selectedStaff.rating}★
+                        {staffAgeLabel(selectedStaff)} • {selectedStaff.rating.toFixed(1)}★
                       </Text>
                     </View>
                   </View>

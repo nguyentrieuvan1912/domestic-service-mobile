@@ -1,6 +1,7 @@
 import type { Staff } from '@/types/user';
 export function staffRating(rating: number | null | undefined, reviewCount = 0, initialRating?: number | null): number {
-  return reviewCount > 0 && rating != null && Number.isFinite(rating) ? rating : initialRating ?? 5;
+  const raw = reviewCount > 0 && rating != null && Number.isFinite(rating) ? rating : initialRating ?? 5;
+  return Math.round(raw * 10) / 10;
 }
 export function staffAge(staff: Pick<Staff,'dateOfBirth'|'birthYear'>, now = Date.now()): number | null {
   const today=new Date(now+7*3600000).toISOString().slice(0,10);

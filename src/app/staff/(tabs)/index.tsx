@@ -219,7 +219,7 @@ function StaffDashboardContent() {
               <View style={[styles.metricCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
                 <Text style={[styles.metricLabel, { color: colors.textMuted }]}>Đánh giá đối tác</Text>
                 <View style={styles.ratingRow}>
-                  <Text style={[styles.metricValue, { color: colors.text }]}>{profile.rating.toFixed(2)}</Text>
+                  <Text style={[styles.metricValue, { color: colors.text }]}>{profile.rating.toFixed(1)}</Text>
                   <Text style={styles.metricStar}>★</Text>
                 </View>
                 <Text style={[styles.metricSub, { color: colors.accentText }]}>{profile.reviewCount} lượt khen ngợi</Text>

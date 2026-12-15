@@ -418,7 +418,7 @@ export default function HomeScreen() {
                             <View style={styles.rebookStaffRow}>
                               <Image source={remoteImageSource(staff.avatar)} style={styles.rebookStaffAvatar} />
                               <Text style={styles.rebookStaffName} numberOfLines={1}>
-                                {staff.fullName} ({staff.rating}★)
+                                {staff.fullName} ({staff.rating.toFixed(1)}★)
                               </Text>
                             </View>
                           )}
