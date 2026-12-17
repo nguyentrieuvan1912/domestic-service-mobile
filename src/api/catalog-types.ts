@@ -17,8 +17,8 @@ export interface CatalogDetail {
 }
 export interface CatalogPage { items: CatalogService[]; total: number; page: number; size: number; totalPages: number }
 export interface CatalogHomeBanner {
-  id: number; serviceId: number; title: string; badge: string; description: string; buttonLabel: string
-  theme: 'BLUE' | 'GREEN' | 'ORANGE' | 'NAVY'; layout: 'SPLIT' | 'FULL_IMAGE'; imageUrl: string
+  id: number; serviceId: number | null; targetType?: 'SERVICE' | 'CATALOG' | 'AI'; title: string; badge: string; description: string; buttonLabel: string
+  theme: 'RED' | 'BLUE' | 'GREEN' | 'ORANGE' | 'NAVY'; layout: 'HERO' | 'SPLIT' | 'FULL_IMAGE'; imageUrl: string
 }
 export interface PackageSuggestion { packageId: number; packageName: string; requiredStaffCount: number; quantity: number; baseAmount: number; durationMinutes: number; coveredAreaM2: number }
 export interface PackageRecommendation { status: 'RECOMMENDED' | 'NO_MATCH' | 'UNSUPPORTED'; areaM2: number; options: PackageSuggestion[]; unconfiguredPackageIds: number[]; message: string }

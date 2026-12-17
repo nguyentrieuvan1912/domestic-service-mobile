@@ -23,6 +23,7 @@ import { BrandColors, BorderRadius, Spacing } from '@/constants/theme';
 import { IconSymbol } from '@/components/common/IconSymbol';
 import { Badge, formatVND } from '@/components/common/Badge';
 import { RatingStars } from '@/components/common/RatingStars';
+import { ReviewPhotoStrip } from '@/components/common/ReviewPhotoStrip';
 import { usePublicBookingResource } from '@/hooks/use-public-booking-resource';
 import type { ServiceBundle, RelatedServiceItem } from '@/data/serviceBundles';
 import { catalogSummaryView } from '@/api/catalog-view';
@@ -65,7 +66,7 @@ function ServiceDetailContent({ detail }: { detail: CatalogDetail }) {
   const viewport = useWindowDimensions();
   const twoColumnTabs = viewport.width < 340 || viewport.fontScale > 1.2;
   const { service, packages, addOns } = catalogDetailView(detail);
-  const reviewResource = usePublicBookingResource<{id:number;rating:number;comment:string;createdAt:string}[]>('/services/'+service.id+'/reviews');
+  const reviewResource = usePublicBookingResource<{id:number;rating:number;comment:string;images?:string[];createdAt:string}[]>('/services/'+service.id+'/reviews');
   const reviews = (reviewResource.data || []).map(r=>({...r,customerName:'Khách hàng',customerAvatar:''}));
   service.reviewCount=reviews.length;service.rating=reviews.length?reviews.reduce((n,r)=>n+r.rating,0)/reviews.length:0;
   const relatedResource = useCatalogResource<CatalogPage>('/services?size=10');
@@ -424,6 +425,7 @@ function ServiceDetailContent({ detail }: { detail: CatalogDetail }) {
                     <RatingStars rating={rev.rating} size={12} />
                   </View>
                   <Text style={styles.revComment}>{rev.comment}</Text>
+                  <ReviewPhotoStrip images={rev.images} size={60} />
                 </View>
               ))
             )}

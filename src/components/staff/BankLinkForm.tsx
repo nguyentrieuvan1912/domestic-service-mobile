@@ -15,7 +15,7 @@ function BankLogo({ bank }: { bank: PayoutBank }) {
       : <Text style={s.logoFallback}>{bank.shortName.slice(0, 3).toUpperCase()}</Text>}
   </View>;
 }
-export function BankLinkForm({ onClose, onSave }: { onClose: () => void; onSave: (bin: string, account: string, holder: string) => Promise<void> }) {
+export function BankLinkForm({ onClose, onSave, lookupPath = '/staff/me/bank-accounts/lookup' }: { onClose: () => void; onSave: (bin: string, account: string, holder: string) => Promise<void>; lookupPath?: string }) {
   const { colors } = useAppTheme();
   const [banks, setBanks] = useState<PayoutBank[]>([]), [bin, setBin] = useState('');
   const [account, setAccount] = useState(''), [holder, setHolder] = useState(''), [search, setSearch] = useState('');
@@ -34,13 +34,13 @@ export function BankLinkForm({ onClose, onSave }: { onClose: () => void; onSave:
     if (!automaticLookup || !bin || !/^\d{5,30}$/.test(account)) return;
     const controller = new AbortController(); setHolder(''); setResolvedFor(''); setLookingUp(true); setError('');
     const timer = setTimeout(() => {
-      void operationRequest<{ accountHolder: string }>('finance', '/staff/me/bank-accounts/lookup', 'POST', { bankCode: bin, accountNumber: account }, controller.signal)
+      void operationRequest<{ accountHolder: string }>('finance', lookupPath, 'POST', { bankCode: bin, accountNumber: account }, controller.signal)
         .then(result => { if (!controller.signal.aborted) { setHolder(result.accountHolder); setResolvedFor(`${bin}:${account}`); } })
         .catch(cause => { if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : 'Chưa tra được tên chủ tài khoản.'); })
         .finally(() => { if (!controller.signal.aborted) setLookingUp(false); });
     }, 1200);
     return () => { controller.abort(); clearTimeout(timer); setLookingUp(false); };
-  }, [automaticLookup, bin, account, revision]);
+  }, [automaticLookup, bin, account, revision, lookupPath]);
   const searchInput = useRef<ComponentRef<typeof TextInput>>(null);
   const selectedBank = banks.find(bank => bank.bin === bin);
   const normalize = (value: string) => value.toLocaleLowerCase('vi').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');

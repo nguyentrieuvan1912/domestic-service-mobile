@@ -58,91 +58,46 @@ const BANNER_SPARKLE_DECOR_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBo
   <circle cx="74" cy="20" r="2" fill="#FFFFFF" fill-opacity="0.28"/>
 </svg>`;
 
-const CHRISTMAS_BANNER_IMG = require('../../../assets/images/banners/banner-christmas.jpg');
-const AI_VOICE_BANNER_IMG = require('../../../assets/images/banners/banner-ai-voice.jpg');
-const CLEANMASTER_BANNER_IMG = require('../../../assets/images/banners/banner-cleanmaster.jpg');
-
-type FeaturedHomeBanner = {
-  kind: 'FEATURED';
-  id: string;
-  badge: string;
-  badgeBg: string;
-  badgeTextColor?: string;
-  title: string;
-  description: string;
-  buttonLabel: string;
-  ctaTextColor: string;
-  localImage: number;
-  overlayColors: readonly [string, string, string];
-  route: '/ai' | '/catalog' | '/(tabs)/services';
-};
-
-type CatalogBannerItem = CatalogHomeBanner & { kind: 'CATALOG' };
-type HomeBannerItem = FeaturedHomeBanner | CatalogBannerItem;
-
-const FEATURED_HOME_BANNERS: FeaturedHomeBanner[] = [
+const bannerThemes: Record<
+  CatalogHomeBanner['theme'],
   {
-    kind: 'FEATURED',
-    id: 'featured-christmas-promo',
-    badge: '🎄 GIÁNG SINH AN LÀNH',
-    badgeBg: '#F59E0B',
-    badgeTextColor: '#450A0A',
-    title: 'Giảm 30% đón Noel sạch bóng',
-    description: 'Nhập mã NOEL30 • Ưu đãi tổng vệ sinh & dọn nhà mùa lễ hội',
-    buttonLabel: 'Săn ưu đãi ngay',
-    ctaTextColor: '#991B1B',
-    localImage: CHRISTMAS_BANNER_IMG,
-    overlayColors: ['rgba(127, 29, 29, 0.92)', 'rgba(6, 78, 59, 0.56)', 'rgba(6, 78, 59, 0.06)'],
-    route: '/catalog',
+    overlay: readonly [string, string, string];
+    heroOverlay: readonly [string, string, string];
+    badge: string;
+    badgeText?: string;
+    ctaText: string;
+  }
+> = {
+  RED: {
+    overlay: ['rgba(127, 29, 29, 0.93)', 'rgba(153, 27, 27, 0.78)', 'rgba(6, 78, 59, 0.55)'],
+    heroOverlay: ['rgba(127, 29, 29, 0.92)', 'rgba(6, 78, 59, 0.56)', 'rgba(6, 78, 59, 0.06)'],
+    badge: '#F59E0B',
+    badgeText: '#450A0A',
+    ctaText: '#991B1B',
   },
-  {
-    kind: 'FEATURED',
-    id: 'featured-ai-voice',
-    badge: '✨ TRỢ LÝ AI 24/7',
-    badgeBg: '#10B981',
-    title: 'Nói để đặt lịch trong 30 giây',
-    description: 'Tư vấn gói theo diện tích & ước lượng chi phí bằng giọng nói',
-    buttonLabel: 'Thử AI ngay',
-    ctaTextColor: '#065F46',
-    localImage: AI_VOICE_BANNER_IMG,
-    overlayColors: ['rgba(6, 78, 59, 0.90)', 'rgba(13, 148, 136, 0.48)', 'rgba(15, 23, 42, 0.08)'],
-    route: '/ai',
-  },
-  {
-    kind: 'FEATURED',
-    id: 'featured-cleanmaster-care',
-    badge: '🛡️ CHUẨN CLEANMASTER',
-    badgeBg: '#047857',
-    title: 'Nhân viên xác minh CCCD 100%',
-    description: 'Nhắn tin & gọi thoại trong đơn • Thanh toán payOS minh bạch',
-    buttonLabel: 'Khám phá dịch vụ',
-    ctaTextColor: '#047857',
-    localImage: CLEANMASTER_BANNER_IMG,
-    overlayColors: ['rgba(4, 120, 87, 0.88)', 'rgba(6, 95, 70, 0.52)', 'rgba(6, 78, 59, 0.06)'],
-    route: '/catalog',
-  },
-];
-
-const bannerThemes: Record<CatalogHomeBanner['theme'], { overlay: readonly [string, string, string]; badge: string; ctaText: string }> = {
   BLUE: {
     overlay: ['rgba(3, 105, 161, 0.93)', 'rgba(2, 132, 199, 0.78)', 'rgba(14, 116, 144, 0.55)'],
+    heroOverlay: ['rgba(3, 105, 161, 0.92)', 'rgba(2, 132, 199, 0.54)', 'rgba(14, 116, 144, 0.08)'],
     badge: '#F59E0B',
     ctaText: '#0369A1',
   },
   GREEN: {
     overlay: ['rgba(6, 78, 59, 0.93)', 'rgba(13, 148, 136, 0.78)', 'rgba(4, 120, 87, 0.55)'],
+    heroOverlay: ['rgba(6, 78, 59, 0.90)', 'rgba(13, 148, 136, 0.48)', 'rgba(15, 23, 42, 0.08)'],
     badge: '#10B981',
-    ctaText: '#047857',
+    ctaText: '#065F46',
   },
   ORANGE: {
     overlay: ['rgba(154, 52, 18, 0.93)', 'rgba(194, 65, 12, 0.78)', 'rgba(217, 119, 6, 0.55)'],
+    heroOverlay: ['rgba(154, 52, 18, 0.92)', 'rgba(194, 65, 12, 0.54)', 'rgba(217, 119, 6, 0.08)'],
     badge: '#F59E0B',
     ctaText: '#9A3412',
   },
   NAVY: {
     overlay: ['rgba(30, 58, 138, 0.94)', 'rgba(30, 64, 175, 0.80)', 'rgba(15, 23, 42, 0.58)'],
-    badge: '#38BDF8',
-    ctaText: '#1E3A8A',
+    heroOverlay: ['rgba(4, 120, 87, 0.88)', 'rgba(6, 95, 70, 0.52)', 'rgba(6, 78, 59, 0.06)'],
+    badge: '#047857',
+    ctaText: '#047857',
   },
 };
 
@@ -154,9 +109,19 @@ export default function HomeScreen() {
   const { currentCustomer } = useAuth();
   const bookingResource = useCustomerBookings(); const catalog = useBookingCatalog(catalogRevision);
   const bannerResource = useCatalogResource<CatalogHomeBanner[]>('/home-banners', catalogRevision);
-  const catalogBanners: CatalogBannerItem[] = (bannerResource.data ?? []).map(item => ({ ...item, kind: 'CATALOG' }));
-  const banners: HomeBannerItem[] = [...FEATURED_HOME_BANNERS, ...catalogBanners];
+  const banners: CatalogHomeBanner[] = bannerResource.data ?? [];
   const bannerOrder = banners.map(banner => banner.id).join(',');
+  const openBanner = (banner: CatalogHomeBanner) => {
+    if (banner.targetType === 'AI') {
+      router.push('/ai');
+      return;
+    }
+    if (banner.targetType === 'CATALOG' || !banner.serviceId) {
+      router.push('/catalog');
+      return;
+    }
+    router.push({ pathname: '/service/[id]', params: { id: String(banner.serviceId) } });
+  };
   const services = catalog.services;
   const getServiceById = (id: string) => services.find(s=>s.id===id) || (bookingResource.bookings.find(b=>b.serviceId===id) ? bookingServiceView(bookingResource.bookings.find(b=>b.serviceId===id)!) : undefined);
   const serviceBundles: ServiceBundle[] = catalog.packages.slice(0,4).map(p=>{ const service=services.find(s=>s.id===p.serviceId);return {id:p.id,title:p.name,subtitle:p.description,badgeText:'Gói dịch vụ',discountPercent:0,discountAmount:0,originalPrice:p.price,bundlePrice:p.price,primaryServiceId:p.serviceId,includedServiceIds:[p.serviceId],bannerImage:service?.image || '',aiReason:p.recommendedFor || '',tag:service?.name || ''}; });
@@ -491,22 +456,23 @@ export default function HomeScreen() {
                 alignItems: 'center',
               }}>
               {banners.map((banner) => {
-                if (banner.kind === 'FEATURED') {
+                const theme = bannerThemes[banner.theme] ?? bannerThemes.GREEN;
+                if (banner.layout === 'HERO') {
                   return (
                     <Pressable
                       key={banner.id}
                       accessibilityRole="button"
                       accessibilityLabel={banner.title}
                       style={[styles.bannerCard, { width: bannerWidth, height: 172 }]}
-                      onPress={() => router.push(banner.route)}
+                      onPress={() => openBanner(banner)}
                     >
                       <Image
-                        source={banner.localImage}
+                        source={remoteImageSource(banner.imageUrl)}
                         resizeMode="cover"
                         style={styles.bannerBackdropImage}
                       />
                       <LinearGradient
-                        colors={banner.overlayColors}
+                        colors={theme.heroOverlay}
                         start={{ x: 0, y: 0.5 }}
                         end={{ x: 1, y: 0.5 }}
                         style={styles.bannerFeaturedOverlay}
@@ -515,24 +481,28 @@ export default function HomeScreen() {
                           <SvgXml xml={BANNER_SPARKLE_DECOR_SVG} width={180} height={120} />
                         </View>
                         <View style={styles.bannerFeaturedCol}>
-                          <View style={[styles.bannerBadge, { backgroundColor: banner.badgeBg }]}>
-                            <Text
-                              numberOfLines={1}
-                              style={[
-                                styles.bannerBadgeText,
-                                banner.badgeTextColor ? { color: banner.badgeTextColor } : null,
-                              ]}
-                            >
-                              {banner.badge}
-                            </Text>
-                          </View>
+                          {!!banner.badge && (
+                            <View style={[styles.bannerBadge, { backgroundColor: theme.badge }]}>
+                              <Text
+                                numberOfLines={1}
+                                style={[
+                                  styles.bannerBadgeText,
+                                  theme.badgeText ? { color: theme.badgeText } : null,
+                                ]}
+                              >
+                                {banner.badge}
+                              </Text>
+                            </View>
+                          )}
                           <Text numberOfLines={2} style={styles.bannerTitle}>{banner.title}</Text>
-                          <Text numberOfLines={2} style={styles.bannerDesc}>{banner.description}</Text>
-                          <View style={styles.bannerCtaBtn}>
-                            <Text numberOfLines={1} style={[styles.bannerCtaText, { color: banner.ctaTextColor }]}>
-                              {banner.buttonLabel} →
-                            </Text>
-                          </View>
+                          {!!banner.description && <Text numberOfLines={2} style={styles.bannerDesc}>{banner.description}</Text>}
+                          {!!banner.buttonLabel && (
+                            <View style={styles.bannerCtaBtn}>
+                              <Text numberOfLines={1} style={[styles.bannerCtaText, { color: theme.ctaText }]}>
+                                {banner.buttonLabel} →
+                              </Text>
+                            </View>
+                          )}
                         </View>
                       </LinearGradient>
                     </Pressable>
@@ -540,19 +510,13 @@ export default function HomeScreen() {
                 }
 
                 const fullImage = banner.layout === 'FULL_IMAGE';
-                const theme = bannerThemes[banner.theme];
                 return (
                 <Pressable
                   key={banner.id}
                   accessibilityRole="button"
                   accessibilityLabel={banner.title}
                   style={[styles.bannerCard, { width: bannerWidth, height: fullImage ? bannerWidth * 5 / 12 : 172 }]}
-                  onPress={() =>
-                    router.push({
-                      pathname: '/service/[id]',
-                      params: { id: String(banner.serviceId) },
-                    })
-                  }>
+                  onPress={() => openBanner(banner)}>
                   {fullImage ? <Image source={remoteImageSource(banner.imageUrl)} style={styles.bannerFullImage} resizeMode="cover" />
                     : <View style={styles.bannerRichShell}>
                       <Image

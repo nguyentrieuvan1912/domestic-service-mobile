@@ -17,8 +17,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { BrandColors, BorderRadius, Spacing } from '@/constants/theme';
 import { IconSymbol } from '@/components/common/IconSymbol';
 import { StaffService, JobStepStatus, JobDetailResult, OpenOpportunity } from '@/data/staffService';
-import { BookingChatLink } from '@/components/common/BookingChatLink';
-import { BookingCallButton } from '@/components/common/BookingCallButton';
+import { BookingContactActions } from '@/components/common/BookingContactActions';
 import { canCallBooking } from '@/api/bookingCalls';
 import { useAuth } from '@/context/AuthContext';
 import { useStaffMatching } from '@/hooks/use-staff-matching';
@@ -416,16 +415,13 @@ function StaffJobDetailContent() {
             {commonItem.customerAvatar ? <Image source={remoteImageSource(commonItem.customerAvatar)} style={styles.customerAvatar} /> : <View style={[styles.customerAvatar, { alignItems: 'center', justifyContent: 'center', backgroundColor: BrandColors.gray100 }]}><IconSymbol name="user" size={24} color={BrandColors.gray500} /></View>}
             <View style={styles.customerInfo}>
               <Text style={styles.customerName}>{commonItem.customerName}</Text>
-              <Text style={styles.customerPhone}>{commonItem.customerPhone ? `📞 ${commonItem.customerPhone}` : 'Chưa có số điện thoại liên hệ'}</Text>
-
+              <Text style={styles.customerPhone}>{commonItem.customerPhone || 'Chưa có số điện thoại liên hệ'}</Text>
             </View>
-            <View style={styles.contactButtons}>
-              <BookingCallButton bookingId={assignment.id} staffId={staffId}
-                disabled={!canCallBooking(assignment.bookingStatus) || !['ACCEPTED', 'EN_ROUTE', 'IN_PROGRESS'].includes(assignment.status)}
-                style={styles.contactBtnCall} textStyle={styles.contactBtnCallText} />
-              <BookingChatLink bookingId={assignment.id} staffId={staffId}
-                style={styles.contactBtnChat} textStyle={styles.contactBtnChatText} />
-            </View>
+            <BookingContactActions
+              bookingId={assignment.id}
+              staffId={staffId}
+              callDisabled={!canCallBooking(assignment.bookingStatus) || !['ACCEPTED', 'EN_ROUTE', 'IN_PROGRESS'].includes(assignment.status)}
+            />
           </View>
         </View>}
 

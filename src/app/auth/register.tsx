@@ -20,6 +20,8 @@ export default function RegisterScreen() {
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [agreeTerms, setAgreeTerms] = useState(true);
   const [policyModalTab, setPolicyModalTab] = useState<LegalPolicyTab | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -67,8 +69,20 @@ export default function RegisterScreen() {
         <Pressable disabled={isLoading || wait > 0} onPress={() => { void run(send); }}><Text style={[styles.loginLink, { marginTop: 14, opacity: wait > 0 ? 0.5 : 1 }]}>{wait > 0 ? `Gửi lại mã sau ${wait}s` : 'Gửi lại mã'}</Text></Pressable></>}
       {step === 'profile' && <><Text style={styles.fieldLabel}>Họ và tên</Text><TextInput style={styles.input} value={fullName} onChangeText={setFullName} placeholder="Nhập họ và tên" autoComplete="name" maxLength={160} editable={!isLoading} />
         <Text style={styles.fieldLabel}>Số điện thoại</Text><TextInput style={styles.input} value={phone} onChangeText={setPhone} placeholder="0901234567" keyboardType="phone-pad" autoComplete="tel" maxLength={12} editable={!isLoading} />
-        <Text style={styles.fieldLabel}>Mật khẩu</Text><TextInput style={styles.input} value={password} onChangeText={setPassword} placeholder="Tối thiểu 8 ký tự" secureTextEntry autoCapitalize="none" autoCorrect={false} maxLength={72} editable={!isLoading} />
-        <Text style={styles.fieldLabel}>Xác nhận mật khẩu</Text><TextInput style={styles.input} value={confirmPassword} onChangeText={setConfirmPassword} placeholder="Nhập lại mật khẩu" secureTextEntry autoCapitalize="none" autoCorrect={false} maxLength={72} editable={!isLoading} />
+        <Text style={styles.fieldLabel}>Mật khẩu</Text>
+        <View style={styles.passwordWrap}>
+          <TextInput style={styles.passwordInput} value={password} onChangeText={setPassword} placeholder="Tối thiểu 8 ký tự" secureTextEntry={!showPassword} autoCapitalize="none" autoCorrect={false} maxLength={72} editable={!isLoading} />
+          <Pressable accessibilityRole="button" accessibilityLabel={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'} hitSlop={8} disabled={isLoading} onPress={() => setShowPassword(prev => !prev)} style={styles.eyeButton}>
+            <IconSymbol name={showPassword ? 'eyeOff' : 'eye'} size={18} color={BrandColors.gray500} />
+          </Pressable>
+        </View>
+        <Text style={styles.fieldLabel}>Xác nhận mật khẩu</Text>
+        <View style={styles.passwordWrap}>
+          <TextInput style={styles.passwordInput} value={confirmPassword} onChangeText={setConfirmPassword} placeholder="Nhập lại mật khẩu" secureTextEntry={!showConfirmPassword} autoCapitalize="none" autoCorrect={false} maxLength={72} editable={!isLoading} />
+          <Pressable accessibilityRole="button" accessibilityLabel={showConfirmPassword ? 'Ẩn xác nhận mật khẩu' : 'Hiện xác nhận mật khẩu'} hitSlop={8} disabled={isLoading} onPress={() => setShowConfirmPassword(prev => !prev)} style={styles.eyeButton}>
+            <IconSymbol name={showConfirmPassword ? 'eyeOff' : 'eye'} size={18} color={BrandColors.gray500} />
+          </Pressable>
+        </View>
         <View style={styles.termsRow}>
           <Pressable
             accessibilityRole="checkbox"
@@ -188,6 +202,27 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     fontSize: 14,
     color: BrandColors.gray900,
+  },
+  passwordWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    borderRadius: BorderRadius.lg,
+    paddingLeft: 12,
+    paddingRight: 8,
+  },
+  passwordInput: {
+    flex: 1,
+    paddingVertical: 10,
+    fontSize: 14,
+    color: BrandColors.gray900,
+  },
+  eyeButton: {
+    padding: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   termsRow: {
     flexDirection: 'row',

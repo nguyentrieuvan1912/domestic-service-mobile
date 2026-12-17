@@ -77,20 +77,19 @@ export function StaffMatchingList({ matching, filter = DEFAULT_MATCH_FILTER, lim
     RESTRICTED: ['Đang hạn chế nhận việc', 'Xem điều kiện và lý do trong Năng lực được xác nhận.', 'Xem điều kiện'],
     NO_CAPABILITY: ['Chưa có năng lực còn hiệu lực', 'Năng lực cần được Admin xác nhận trước khi nhận dịch vụ.', 'Xem năng lực'],
     NO_SCHEDULE: ['Chưa đăng ký lịch rảnh', 'Đăng ký lịch tuần để kiểm tra việc phù hợp.', 'Đăng ký lịch'],
-    NO_JOBS: ['Chưa có ca mở', 'Hiện chưa có vị trí mở để nhận. Bạn có thể tải lại sau.', 'Tải lại'],
+    NO_JOBS: ['Chưa có ca mở', 'Hiện chưa có vị trí mở để nhận. Danh sách sẽ tự động cập nhật khi có ca mới.', ''],
     NO_MATCH: ['Chưa có ca phù hợp', 'Các ca hiện tại chưa đáp ứng năng lực, khu vực hoặc lịch đã lưu của bạn.', 'Xem lịch làm'],
     FILTERED: ['Không có ca theo bộ lọc', 'Thử quận khác hoặc xóa từ khóa để xem các ca đủ điều kiện.', 'Xóa bộ lọc'],
   }[kind];
   const emptyAction = () => {
-    if (noInvitations) { retry(); return; }
     if (kind === 'OFFLINE') StaffMatchingRepository.setOnline(actor, true);
-    else if (kind === 'NO_JOBS') retry();
     else if (kind === 'FILTERED') onResetFilters?.();
     else router.push(kind === 'NO_SCHEDULE' || kind === 'NO_MATCH' ? '/staff/availability' : { pathname: '/staff/account-details', params: { section: 'skills' } });
   };
+  const emptyActionText = noInvitations ? undefined : empty[2] || undefined;
   return <View style={styles.list}>
     {!!claimError && <Text accessibilityRole="alert" style={[styles.error, { color: colors.dangerText }]}>{claimError}</Text>}
-    {items.length === 0 ? <EmptyState icon="calendar" title={noInvitations ? 'Chưa có khách chọn bạn' : empty[0]} description={noInvitations ? 'Lời mời mới sẽ xuất hiện tại đây và trong mục thông báo.' : empty[1]} actionText={noInvitations ? 'Tải lại lời mời' : empty[2]} onAction={emptyAction} /> : <>
+    {items.length === 0 ? <EmptyState icon="calendar" title={noInvitations ? 'Chưa có khách chọn bạn' : empty[0]} description={noInvitations ? 'Lời mời mới sẽ tự động xuất hiện tại đây và trong mục thông báo.' : empty[1]} actionText={emptyActionText} onAction={emptyActionText ? emptyAction : undefined} /> : <>
       <Text style={[styles.sub, { color: colors.textSecondary }]}>{items.length} ca phù hợp{limit && items.length > limit ? ` • Hiển thị ${limit} ca đầu` : ''}. Thu nhập là ước tính cho một vị trí.</Text>
       {items.slice(0, limit ?? items.length).map(({ opportunity: job, eligibility }) => <View key={job.id} style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         <View style={styles.row}><IconSymbol name={job.serviceIcon ?? 'clean'} size={20} color={colors.accentText} /><Text style={[styles.heading, styles.grow, { color: colors.text }]}>{job.serviceName}</Text></View>
@@ -121,7 +120,6 @@ export function StaffMatchingList({ matching, filter = DEFAULT_MATCH_FILTER, lim
           onPress={() => setCancelId(job.id)}><Text style={[styles.link, { color: colors.dangerText }]}>Hủy đơn</Text></Pressable>}
       </View>)}
     </>}
-    <Pressable accessibilityRole="button" style={[styles.secondary, { backgroundColor: colors.surface, borderColor: colors.border }]} onPress={retry}><Text style={[styles.link, { color: colors.accentText }]}>Tải lại việc phù hợp</Text></Pressable>
     {cancelId && <StaffBookingCancellation key={cancelId} bookingId={cancelId} staffId={actor.staffId} onClose={() => setCancelId(undefined)} />}
   </View>;
 }

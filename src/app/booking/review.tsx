@@ -1,3 +1,4 @@
+import * as ImagePicker from 'expo-image-picker';
 import { remoteImageSource } from '@/utils/image-source';
 import React, { useState } from 'react';
 import {
@@ -9,6 +10,7 @@ import {
   Image,
   TextInput,
   Alert,
+  ActivityIndicator,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -16,9 +18,10 @@ import { BrandColors, BorderRadius, Spacing } from '@/constants/theme';
 import { IconSymbol } from '@/components/common/IconSymbol';
 import { CelebrationOverlay } from '@/components/common/CleanMasterAnimations';
 import { RatingView } from '@/components/common/RatingView';
+import { ReviewPhotoStrip } from '@/components/common/ReviewPhotoStrip';
 import { bookingServiceView, ConnectedBooking } from '@/data/connectedBookings';
 import { useBookingDetail } from '@/hooks/use-booking-detail';
-import { operationRequest } from '@/api/operations';
+import { MAX_REVIEW_IMAGES, reviewDraftImage, sendBookingReview, type ReviewDraftImage } from '@/api/bookingReviews';
 import type { Staff } from '@/types/user';
 
 const CRITERIA_LIST = [
@@ -47,6 +50,8 @@ function ReviewContent({ booking, staff }: { booking: ConnectedBooking; staff?: 
     'Tay nghề chuyên nghiệp',
   ]);
   const [comment, setComment] = useState('');
+  const [photos, setPhotos] = useState<ReviewDraftImage[]>([]);
+  const [picking, setPicking] = useState(false);
 
   const toggleCriteria = (item: string) => {
     if (selectedCriteria.includes(item)) {
@@ -56,18 +61,44 @@ function ReviewContent({ booking, staff }: { booking: ConnectedBooking; staff?: 
     }
   };
 
+  const pickPhotos = async () => {
+    if (saving || picking || photos.length >= MAX_REVIEW_IMAGES) return;
+    setPicking(true);
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsMultipleSelection: true,
+        selectionLimit: MAX_REVIEW_IMAGES - photos.length,
+        quality: 1,
+      });
+      if (result.canceled) return;
+      const next = [...photos];
+      for (const asset of result.assets) {
+        if (next.length >= MAX_REVIEW_IMAGES) break;
+        if (!next.some(item => item.asset.uri === asset.uri)) {
+          next.push(reviewDraftImage(asset));
+        }
+      }
+      setPhotos(next);
+    } catch (error) {
+      Alert.alert('Chưa chọn được ảnh', error instanceof Error ? error.message : 'Vui lòng thử lại.');
+    } finally {
+      setPicking(false);
+    }
+  };
+
   const handleSubmit = async () => {
     if (!comment.trim()) {
       Alert.alert('Gợi ý', 'Vui lòng chia sẻ thêm vài dòng cảm nhận để giúp nhân viên hoàn thiện hơn nhé!');
       return;
     }
 
-    if (saving) return;
+    if (saving || picking) return;
     setSaving(true);
     try {
       const target = booking.assignments.find(a => a.staffId === selectedStaffId && a.executionStatus === 'COMPLETED');
       if (!target) throw new Error('Chưa có nhân viên hoàn tất trong đơn hàng.');
-      await operationRequest('booking', '/bookings/' + booking.id + '/reviews', 'POST', { staffId: target.staffId, rating, comment: comment.trim(), tags: selectedCriteria });
+      await sendBookingReview(booking.id, { staffId: target.staffId, rating, comment: comment.trim(), tags: selectedCriteria }, photos);
       setShowSuccess(true);
     } catch (error) { Alert.alert('Chưa gửi được đánh giá', error instanceof Error ? error.message : 'Vui lòng thử lại.'); }
     finally { setSaving(false); }
@@ -142,11 +173,31 @@ function ReviewContent({ booking, staff }: { booking: ConnectedBooking; staff?: 
             multiline
             numberOfLines={4}
           />
+
+          <View style={styles.photoHeader}>
+            <Text style={styles.photoLabel}>Ảnh đính kèm (tùy chọn)</Text>
+            <Pressable
+              accessibilityRole="button"
+              disabled={saving || picking || photos.length >= MAX_REVIEW_IMAGES}
+              onPress={() => void pickPhotos()}
+              style={[styles.addPhotoBtn, (saving || picking || photos.length >= MAX_REVIEW_IMAGES) && { opacity: 0.45 }]}
+            >
+              <IconSymbol name="image" size={15} color={BrandColors.primaryDark} />
+              <Text style={styles.addPhotoText}>
+                {picking ? 'Đang chọn…' : `Thêm ảnh (${photos.length}/${MAX_REVIEW_IMAGES})`}
+              </Text>
+            </Pressable>
+          </View>
+          <ReviewPhotoStrip
+            images={photos.map(item => item.asset.uri)}
+            size={68}
+            onRemove={index => setPhotos(prev => prev.filter((_, i) => i !== index))}
+          />
         </View>
 
         {/* Submit button */}
-        <Pressable style={styles.submitBtn} disabled={saving} onPress={handleSubmit}>
-          <Text style={styles.submitBtnText}>Gửi đánh giá dịch vụ</Text>
+        <Pressable style={[styles.submitBtn, (saving || picking) && { opacity: 0.7 }]} disabled={saving || picking} onPress={handleSubmit}>
+          {saving ? <ActivityIndicator color="#FFF" /> : <Text style={styles.submitBtnText}>Gửi đánh giá dịch vụ</Text>}
         </Pressable>
 
         <View style={{ height: 40 }} />
@@ -312,6 +363,33 @@ const styles = StyleSheet.create({
     color: BrandColors.gray900,
     height: 100,
     textAlignVertical: 'top',
+  },
+  photoHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 12,
+  },
+  photoLabel: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: BrandColors.gray700,
+  },
+  addPhotoBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: BorderRadius.md,
+    backgroundColor: '#ECFDF5',
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+  },
+  addPhotoText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: BrandColors.primaryDark,
   },
   submitBtn: {
     backgroundColor: BrandColors.primary,

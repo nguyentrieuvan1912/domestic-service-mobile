@@ -29,6 +29,7 @@ export default function LoginScreen() {
   const [role, setRole] = useState<LoginRole>('CUSTOMER');
   const [account, setAccount] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [remember, setRemember] = useState(false);
   const [savedAccounts, setSavedAccounts] = useState<SavedLogins['accounts']>({});
   const [isUpdatingSavedLogin, setIsUpdatingSavedLogin] = useState(supportsRememberedLogin);
@@ -185,7 +186,16 @@ export default function LoginScreen() {
               <Text style={[styles.inputLabel, styles.passwordLabel]}>Mật khẩu</Text>
               <View style={styles.inputWrapper}>
                 <IconSymbol name="lock" size={18} color={BrandColors.gray400} />
-                <TextInput ref={passwordInput} accessibilityLabel="Mật khẩu" autoComplete="current-password" textContentType="password" style={styles.input} value={password} onChangeText={(value) => { setPassword(value); setErrorMessage(''); }} placeholder="Nhập mật khẩu" placeholderTextColor={BrandColors.gray400} secureTextEntry autoCapitalize="none" autoCorrect={false} editable={!busy} />
+                <TextInput ref={passwordInput} accessibilityLabel="Mật khẩu" autoComplete="current-password" textContentType="password" style={styles.input} value={password} onChangeText={(value) => { setPassword(value); setErrorMessage(''); }} placeholder="Nhập mật khẩu" placeholderTextColor={BrandColors.gray400} secureTextEntry={!showPassword} autoCapitalize="none" autoCorrect={false} editable={!busy} />
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                  hitSlop={8}
+                  disabled={busy}
+                  onPress={() => setShowPassword(prev => !prev)}
+                  style={styles.eyeButton}>
+                  <IconSymbol name={showPassword ? 'eyeOff' : 'eye'} size={18} color={BrandColors.gray500} />
+                </Pressable>
               </View>
 
               <View style={styles.optionsRow}>
@@ -229,7 +239,7 @@ const styles = StyleSheet.create({
   brandHeader: { alignItems: 'center', marginBottom: 22 }, logoCircle: { width: 70, height: 70, borderRadius: 24, backgroundColor: '#E8FFF7', alignItems: 'center', justifyContent: 'center', shadowColor: BrandColors.primary, shadowOpacity: 0.18, shadowRadius: 14, elevation: 5 }, brandName: { color: BrandColors.gray900, fontSize: 27, fontWeight: '900', marginTop: 10 }, brandSlogan: { color: BrandColors.gray600, fontSize: 13, marginTop: 3 },
   roleSwitch: { flexDirection: 'row', gap: 10, marginBottom: 14 }, roleOption: { flex: 1, minHeight: 82, borderWidth: 1, borderColor: '#DCE5E8', backgroundColor: 'rgba(255,255,255,0.72)', borderRadius: BorderRadius.lg, padding: 11, flexDirection: 'row', alignItems: 'center', gap: 7 }, roleOptionActive: { borderColor: BrandColors.primary, backgroundColor: '#F0FDFA', shadowColor: BrandColors.primary, shadowOpacity: 0.1, shadowRadius: 8, elevation: 2 }, roleEmoji: { fontSize: 22 }, roleCopy: { flex: 1 }, roleTitle: { fontSize: 13, fontWeight: '800', color: BrandColors.gray700 }, roleTitleActive: { color: '#047857' }, roleHint: { fontSize: 10, color: BrandColors.gray500, marginTop: 3, lineHeight: 13 }, roleHintActive: { color: '#059669' }, roleCheck: { width: 18, height: 18, borderRadius: 9, backgroundColor: BrandColors.primary, alignItems: 'center', justifyContent: 'center' }, roleCheckText: { color: '#FFFFFF', fontSize: 11, fontWeight: '900' },
   formCard: { backgroundColor: '#FFFFFF', borderRadius: 24, padding: 18, borderWidth: 1, borderColor: '#E2E8F0', shadowColor: '#0F172A', shadowOpacity: 0.08, shadowRadius: 18, elevation: 4 }, formHeading: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 18 }, formIcon: { width: 42, height: 42, borderRadius: 14, backgroundColor: '#ECFDF5', alignItems: 'center', justifyContent: 'center' }, formHeadingCopy: { flex: 1 }, formTitle: { color: BrandColors.gray900, fontSize: 18, fontWeight: '900' }, formSubtitle: { color: BrandColors.gray600, fontSize: 12, lineHeight: 17, marginTop: 2 },
-  errorBox: { backgroundColor: '#FEF2F2', borderRadius: 10, padding: 10, marginBottom: 14 }, errorText: { color: '#B91C1C', fontSize: 12, lineHeight: 17 }, inputLabel: { color: BrandColors.gray700, fontSize: 12, fontWeight: '800', marginBottom: 7 }, passwordLabel: { marginTop: 14 }, inputWrapper: { height: 50, flexDirection: 'row', alignItems: 'center', gap: 9, borderWidth: 1, borderColor: '#D7E0E8', backgroundColor: '#F8FAFC', borderRadius: 13, paddingHorizontal: 12 }, input: { flex: 1, color: BrandColors.gray900, fontSize: 14 },
+  errorBox: { backgroundColor: '#FEF2F2', borderRadius: 10, padding: 10, marginBottom: 14 }, errorText: { color: '#B91C1C', fontSize: 12, lineHeight: 17 }, inputLabel: { color: BrandColors.gray700, fontSize: 12, fontWeight: '800', marginBottom: 7 }, passwordLabel: { marginTop: 14 }, inputWrapper: { height: 50, flexDirection: 'row', alignItems: 'center', gap: 9, borderWidth: 1, borderColor: '#D7E0E8', backgroundColor: '#F8FAFC', borderRadius: 13, paddingHorizontal: 12 }, input: { flex: 1, color: BrandColors.gray900, fontSize: 14 }, eyeButton: { padding: 4, alignItems: 'center', justifyContent: 'center' },
   optionsRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', columnGap: 12, minHeight: 44, marginTop: 4, marginBottom: 8 },
   rememberOption: { flexDirection: 'row', flexGrow: 1, alignItems: 'center', gap: 7, minHeight: 44 },
   checkbox: { width: 19, height: 19, borderRadius: 5, borderWidth: 1, borderColor: BrandColors.gray400, alignItems: 'center', justifyContent: 'center' },

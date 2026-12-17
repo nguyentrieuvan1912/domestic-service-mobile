@@ -30,6 +30,7 @@ import { StaffMatchingRepository } from '@/data/connectedStaffRepository';
 import { StaffMatchingList, MatchingSortPicker, DEFAULT_MATCH_FILTER } from '@/components/staff/StaffMatchingList';
 import { EmptyState } from '@/components/common/EmptyState';
 import { MatchingModePicker, matchingModeCounts } from '@/components/staff/MatchingModePicker';
+import { formatCompactBalance, useBalanceVisibility } from '@/hooks/use-balance-visibility';
 
 export default function StaffDashboard() {
   const { currentUser, currentStaff, refreshProfile } = useAuth();
@@ -44,6 +45,7 @@ function StaffDashboardContent() {
   const { currentStaff } = useAuth();
   const { colors } = useAppTheme();
   const { unreadCount } = useNotifications();
+  const { balanceHidden, toggleBalanceHidden } = useBalanceVisibility();
   const matching = useStaffMatching();
   const [matchFilter, setMatchFilter] = useState(DEFAULT_MATCH_FILTER);
   const [matchMode, setMatchMode] = useState<'A' | 'B'>('B');
@@ -209,26 +211,47 @@ function StaffDashboardContent() {
                 style={[styles.metricCard, { backgroundColor: colors.surface, borderColor: colors.border }]}
                 onPress={() => router.navigate('/staff/wallet')}
               >
-                <Text style={[styles.metricLabel, { color: colors.textMuted }]}>Số dư khả dụng</Text>
-                <Text style={[styles.metricValue, { color: colors.text }]}>
-                  {(wallet.balance.available / 1000000).toFixed(2)}tr
-                </Text>
-                <Text style={[styles.metricSub, { color: colors.accentText }]}>Rút tiền ngay ›</Text>
+                <Text style={[styles.metricLabel, { color: colors.textMuted }]} numberOfLines={1}>Số dư khả dụng</Text>
+                <View style={styles.metricValueRow}>
+                  <Text
+                    style={[styles.metricValue, styles.metricValueShrink, { color: colors.text }]}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.65}
+                  >
+                    {balanceHidden ? '••••••' : formatCompactBalance(wallet.balance.available)}
+                  </Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={balanceHidden ? 'Hiện số dư khả dụng' : 'Ẩn số dư khả dụng'}
+                    hitSlop={8}
+                    onPress={(event) => {
+                      event.stopPropagation();
+                      toggleBalanceHidden();
+                    }}
+                    style={({ pressed }) => [styles.balanceEyeBtn, pressed && { opacity: 0.6 }]}
+                  >
+                    <IconSymbol name={balanceHidden ? 'eyeOff' : 'eye'} size={15} color={colors.textMuted} />
+                  </Pressable>
+                </View>
+                <Text style={[styles.metricSub, { color: colors.accentText }]} numberOfLines={1}>Rút tiền ngay ›</Text>
               </Pressable>
 
               <View style={[styles.metricCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                <Text style={[styles.metricLabel, { color: colors.textMuted }]}>Đánh giá đối tác</Text>
-                <View style={styles.ratingRow}>
+                <Text style={[styles.metricLabel, { color: colors.textMuted }]} numberOfLines={1}>Đánh giá đối tác</Text>
+                <View style={[styles.metricValueRow, styles.ratingRow]}>
                   <Text style={[styles.metricValue, { color: colors.text }]}>{profile.rating.toFixed(1)}</Text>
                   <Text style={styles.metricStar}>★</Text>
                 </View>
-                <Text style={[styles.metricSub, { color: colors.accentText }]}>{profile.reviewCount} lượt khen ngợi</Text>
+                <Text style={[styles.metricSub, { color: colors.accentText }]} numberOfLines={1}>{profile.reviewCount} lượt khen ngợi</Text>
               </View>
 
               <View style={[styles.metricCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                <Text style={[styles.metricLabel, { color: colors.textMuted }]}>Tỷ lệ hoàn thành</Text>
-                <Text style={[styles.metricValue, { color: colors.text }]}>{profile.completionRate}%</Text>
-                <Text style={[styles.metricSub, { color: colors.accentText }]}>Đạt chuẩn dịch vụ</Text>
+                <Text style={[styles.metricLabel, { color: colors.textMuted }]} numberOfLines={1}>Tỷ lệ hoàn thành</Text>
+                <View style={styles.metricValueRow}>
+                  <Text style={[styles.metricValue, { color: colors.text }]}>{profile.completionRate}%</Text>
+                </View>
+                <Text style={[styles.metricSub, { color: colors.accentText }]} numberOfLines={1}>Đạt chuẩn dịch vụ</Text>
               </View>
             </View>
 
@@ -400,15 +423,29 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#FFFFFF',
     borderRadius: 14,
-    padding: 12,
+    paddingHorizontal: 8,
+    paddingVertical: 12,
     borderWidth: 1,
     borderColor: '#E2E8F0',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  metricLabel: { color: BrandColors.gray500, fontSize: 10, fontWeight: '700' },
-  metricValue: { color: BrandColors.gray900, fontSize: 18, fontWeight: '900', marginTop: 4 },
-  ratingRow: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  metricLabel: { color: BrandColors.gray500, fontSize: 10, fontWeight: '700', textAlign: 'center' },
+  metricValueRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    marginTop: 4,
+    minHeight: 24,
+    maxWidth: '100%',
+  },
+  metricValue: { color: BrandColors.gray900, fontSize: 17, fontWeight: '900', textAlign: 'center' },
+  metricValueShrink: { flexShrink: 1 },
+  balanceEyeBtn: { padding: 2, alignItems: 'center', justifyContent: 'center' },
+  ratingRow: { gap: 3 },
   metricStar: { color: '#F59E0B', fontSize: 16, fontWeight: '900' },
-  metricSub: { color: '#059669', fontSize: 10, fontWeight: '700', marginTop: 4 },
+  metricSub: { color: '#059669', fontSize: 10, fontWeight: '700', marginTop: 4, textAlign: 'center' },
 
   sectionHeaderRow: {
     flexDirection: 'row',
