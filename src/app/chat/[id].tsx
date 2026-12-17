@@ -100,14 +100,19 @@ function ChatContent({ actor, conversation, phase, bookingCode, goBack }: ChatCo
 
   useFocusEffect(useCallback(() => {
     const activeRequests = requests.current;
+    ChatRepository.setActiveRoom(conversationId);
     void load();
-    const poll = setInterval(load, 2000);
+    // Fallback poll only when WebSocket is disconnected; 0 empty DB queries while connected.
+    const poll = setInterval(() => {
+      if (!ChatRepository.isRealtimeConnected()) load();
+    }, 5000);
     const foreground = AppState.addEventListener('change', state => { if (state === 'active') load(); });
     const unsubscribe = ChatRepository.subscribe(() => {
       try { setMessages(ChatRepository.getMessages(conversationId, actor)); }
       catch { /* Parent immediately replaces content when booking access is revoked. */ }
     });
     return () => {
+      ChatRepository.setActiveRoom(null);
       clearInterval(poll); foreground.remove(); unsubscribe();
       activeRequests.forEach((controller) => controller.abort());
       activeRequests.clear();

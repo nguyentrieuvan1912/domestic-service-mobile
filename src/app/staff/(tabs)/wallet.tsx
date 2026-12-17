@@ -29,6 +29,7 @@ import { StaffService, StaffWalletTransaction } from '@/data/staffService';
 import { CelebrationOverlay } from '@/components/common/CleanMasterAnimations';
 import { useAuth } from '@/context/AuthContext';
 import { useAppTheme } from '@/context/ThemeContext';
+import { formatCompactBalance, useBalanceVisibility } from '@/hooks/use-balance-visibility';
 
 export default function StaffWalletScreen() {
   const { currentStaff } = useAuth(); const router = useRouter();
@@ -40,6 +41,7 @@ function StaffWalletContent() {
   const router = useRouter();
   const { currentStaff } = useAuth();
   const { colors } = useAppTheme();
+  const { balanceHidden, toggleBalanceHidden } = useBalanceVisibility();
   const staffId = currentStaff?.id || '';
 
   const [wallet, setWallet] = useState(() => StaffService.getWallet(staffId));
@@ -178,9 +180,20 @@ function StaffWalletContent() {
 
             <View style={styles.walletTopRow}>
               <View style={{ flex: 1 }}>
-                <Text style={styles.walletLabel}>SỐ DƯ KHẢ DỤNG</Text>
-                <Text style={styles.walletBalance}>
-                  {balance.available.toLocaleString('vi-VN')}đ
+                <View style={styles.walletLabelRow}>
+                  <Text style={styles.walletLabel}>SỐ DƯ KHẢ DỤNG</Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={balanceHidden ? 'Hiện số dư ví' : 'Ẩn số dư ví'}
+                    hitSlop={8}
+                    onPress={toggleBalanceHidden}
+                    style={({ pressed }) => [styles.walletEyeBtn, pressed && { opacity: 0.65 }]}
+                  >
+                    <IconSymbol name={balanceHidden ? 'eyeOff' : 'eye'} size={16} color="#D1FAE5" />
+                  </Pressable>
+                </View>
+                <Text style={styles.walletBalance} numberOfLines={1} adjustsFontSizeToFit>
+                  {balanceHidden ? '••••••••' : `${balance.available.toLocaleString('vi-VN')}đ`}
                 </Text>
               </View>
               <View style={styles.walletBrandPill}>
@@ -194,22 +207,22 @@ function StaffWalletContent() {
             <View style={styles.walletStatsGrid}>
               <View style={styles.walletStatCol}>
                 <Text style={styles.statLabel}>Chờ đối soát</Text>
-                <Text style={styles.statValue}>
-                  {balance.pending.toLocaleString('vi-VN')}đ
+                <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit>
+                  {balanceHidden ? '••••••' : `${balance.pending.toLocaleString('vi-VN')}đ`}
                 </Text>
               </View>
               <View style={styles.walletStatDivider} />
               <View style={styles.walletStatCol}>
                 <Text style={styles.statLabel}>Tổng thu nhập</Text>
-                <Text style={styles.statValue}>
-                  {(balance.totalEarned / 1000000).toFixed(1)} triệu
+                <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit>
+                  {balanceHidden ? '••••••' : formatCompactBalance(balance.totalEarned, ' triệu', 1)}
                 </Text>
               </View>
               <View style={styles.walletStatDivider} />
               <View style={styles.walletStatCol}>
                 <Text style={styles.statLabel}>Đã rút về</Text>
-                <Text style={styles.statValue}>
-                  {(balance.withdrawn / 1000000).toFixed(1)} triệu
+                <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit>
+                  {balanceHidden ? '••••••' : formatCompactBalance(balance.withdrawn, ' triệu', 1)}
                 </Text>
               </View>
             </View>
@@ -575,6 +588,8 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     letterSpacing: 0.2,
   },
+  walletLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  walletEyeBtn: { padding: 2, alignItems: 'center', justifyContent: 'center' },
   walletLabel: { color: '#A7F3D0', fontSize: 11, fontWeight: '800', letterSpacing: 0.8 },
   walletBalance: { color: '#FFFFFF', fontSize: 30, fontWeight: '900', marginTop: 4, letterSpacing: -0.5 },
   withdrawActionBtn: {

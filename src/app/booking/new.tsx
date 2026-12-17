@@ -35,6 +35,7 @@ import { CelebrationOverlay, CleanMasterLoader } from '@/components/common/Clean
 import { KeyboardSafeLayout } from '@/components/common/KeyboardSafeLayout';
 import { Badge, formatVND } from '@/components/common/Badge';
 import { RatingStars } from '@/components/common/RatingStars';
+import { ReviewPhotoStrip } from '@/components/common/ReviewPhotoStrip';
 import { useAuth } from '@/context/AuthContext';
 import { SmartExtras } from '@/components/booking/SmartExtras';
 import { ServicePreferencePicker } from '@/components/booking/ServicePreferencePicker';
@@ -65,7 +66,21 @@ import { staffAge, staffAgeLabel } from '@/utils/staff-profile';
 import { customerSlotIssue } from '@/utils/customer-booking-time';
 
 const todayIso = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' });
-const calendarDays = () => Array.from({ length: 7 }, (_, i) => { const d = new Date(todayIso() + 'T12:00:00+07:00'); d.setUTCDate(d.getUTCDate() + i); const iso = d.toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }); return { iso, label: d.toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }), dayName: ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'][d.getUTCDay()], dateNum: Number(iso.slice(8)), isCurrentMonth: i < 7 }; });
+const calendarDays = (extraIso?: string) => {
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(todayIso() + 'T12:00:00+07:00');
+    d.setUTCDate(d.getUTCDate() + i);
+    const iso = d.toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' });
+    return { iso, label: d.toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }), dayName: ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'][d.getUTCDay()], dateNum: Number(iso.slice(8)), isCurrentMonth: true };
+  });
+  if (extraIso && /^\d{4}-\d{2}-\d{2}$/.test(extraIso) && extraIso >= todayIso() && !days.some(day => day.iso === extraIso)) {
+    const d = new Date(extraIso + 'T12:00:00+07:00');
+    if (!Number.isNaN(d.getTime())) {
+      days.push({ iso: extraIso, label: d.toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }), dayName: ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'][d.getUTCDay()], dateNum: Number(extraIso.slice(8)), isCurrentMonth: true });
+    }
+  }
+  return days;
+};
 const TIME_SLOTS = Array.from({ length: 24 }, (_, i) => String(8 + Math.floor(i / 2)).padStart(2, '0') + ':' + (i % 2 ? '30' : '00'));
 
 export default function NewBookingScreen() {
@@ -327,7 +342,7 @@ function ConnectedNewBooking({ catalog, addresses, retryBooking, aiDraft, addres
   const service = catalog.services.find(s => s.id === selectedServiceId) || catalog.services[0];
   const getPackagesByServiceId = (id: string) => catalog.packages.filter(p => p.serviceId === id);
   const calendarDate = todayIso();
-  const CALENDAR_DAYS = useMemo(() => calendarDays(), [calendarDate]);
+  const CALENDAR_DAYS = useMemo(() => calendarDays(ai?.startsAt?.slice(0, 10)), [calendarDate, ai?.startsAt]);
   const packages = useMemo(() => catalog.packages.filter(p => p.serviceId === service.id), [catalog.packages, service.id]);
   const serviceAddOns = useMemo(() => catalog.addOns.filter(p => p.serviceId === service.id), [catalog.addOns, service.id]);
   const extraOptions = useMemo(() => buildBookingExtras(service, serviceAddOns, catalog.services, catalog.packages), [service, serviceAddOns, catalog.services, catalog.packages]);
@@ -383,7 +398,7 @@ function ConnectedNewBooking({ catalog, addresses, retryBooking, aiDraft, addres
     availableStaffs.find((s) => s.id === selectedStaffId) || (pickedStaff?.id === selectedStaffId ? pickedStaff : undefined);
 
   // Service Package & Staff count (Mode B)
-  const staffReviewResource = usePublicBookingResource<{ id: number; rating: number; comment: string; createdAt: string }[]>('/staff/' + (selectedStaff?.id || '0') + '/reviews', selectedMode === 'MODE_A' && currentStep === 4 && !!selectedStaff?.id);
+  const staffReviewResource = usePublicBookingResource<{ id: number; rating: number; comment: string; images?: string[]; createdAt: string }[]>('/staff/' + (selectedStaff?.id || '0') + '/reviews', selectedMode === 'MODE_A' && currentStep === 4 && !!selectedStaff?.id);
   const [selectedPackageId, setSelectedPackageId] = useState<string>(
     packages.find(p => p.id === (ai ? String(ai.packageId) : retry?.packageId || params.packageId))?.id || packages[0]?.id || ''
   );
@@ -750,7 +765,7 @@ function ConnectedNewBooking({ catalog, addresses, retryBooking, aiDraft, addres
     if (sections.has('staff')) { setSelectedStaffId(''); setPickedStaff(undefined); }
     if (sections.has('staffFilters')) { setStarFilter('ALL'); setAgeFilter('ALL'); setAvailableStaffs([]); setStaffError(''); setStaffLoading(false); }
     if (sections.has('preferences')) setServiceFilters([]);
-    if (sections.has('time')) { const days = calendarDays(); setSelectedDateStr((aiDay || days[1]).label); setSelectedDateIso((aiDay || days[1]).iso); setSelectedTimeSlot(aiDay ? aiTime! : ai ? '' : '09:00'); setDiscoveryMinutes(120); }
+    if (sections.has('time')) { const days = calendarDays(ai?.startsAt?.slice(0, 10)); setSelectedDateStr((aiDay || days[1]).label); setSelectedDateIso((aiDay || days[1]).iso); setSelectedTimeSlot(aiDay ? aiTime! : ai ? '' : '09:00'); setDiscoveryMinutes(120); }
     if (sections.has('address')) setSelectedAddressId(ai ? addresses.find(a => a.id === String(ai.addressId))?.id || '' : addresses.find(a => a.isDefault)?.id || addresses[0]?.id || '');
   };
 
@@ -1615,7 +1630,16 @@ function ConnectedNewBooking({ catalog, addresses, retryBooking, aiDraft, addres
                     </View>
                     {!!staffReviewResource.error && <Text>{staffReviewResource.error}</Text>}
                     {!staffReviewResource.data?.length && <Text>Chưa có nhận xét được công bố.</Text>}
-                    {(staffReviewResource.data || []).slice(0, 3).map(review => <View key={review.id} style={styles.reviewSnippet}><View style={styles.reviewAuthorRow}><Text style={styles.reviewAuthor}>Khách hàng</Text><RatingStars rating={review.rating} size={12} /></View><Text style={styles.reviewSnippetText}>{review.comment}</Text></View>)}
+                    {(staffReviewResource.data || []).slice(0, 3).map(review => (
+                      <View key={review.id} style={styles.reviewSnippet}>
+                        <View style={styles.reviewAuthorRow}>
+                          <Text style={styles.reviewAuthor}>Khách hàng</Text>
+                          <RatingStars rating={review.rating} size={12} />
+                        </View>
+                        <Text style={styles.reviewSnippetText}>{review.comment}</Text>
+                        <ReviewPhotoStrip images={review.images} size={56} />
+                      </View>
+                    ))}
 
                   </View>
 
@@ -2056,6 +2080,12 @@ function ConnectedNewBooking({ catalog, addresses, retryBooking, aiDraft, addres
             <ScrollView contentContainerStyle={styles.stepContent}>
               <Text style={styles.sectionHeaderTitle}>{service.name}</Text>
               <Text style={[styles.stateSubtitle, { color: colors.textSecondary }]}>{selectedPackage?.name} · {quantity} gói · {requiredStaffCount} nhân viên</Text>
+              {!!(aiDay && selectedTimeSlot) && (
+                <Text style={[styles.stateSubtitle, { color: colors.textSecondary }]}>Thời gian đã lưu: {selectedDateStr} lúc {selectedTimeSlot}</Text>
+              )}
+              {!!selectedAddressId && (
+                <Text style={[styles.stateSubtitle, { color: colors.textSecondary }]}>Địa chỉ đã lưu: {selectedAddress.title} · {selectedAddress.fullAddress}</Text>
+              )}
               <ServiceAnswersSummary fields={serviceDetail.requirements} values={answers} />
               <Pressable accessibilityRole="button" style={styles.stateBackBtn}
                 onPress={() => { setReviewAiSetup(true); setServiceSetupIndex(0); }}>
@@ -2115,9 +2145,26 @@ function ConnectedNewBooking({ catalog, addresses, retryBooking, aiDraft, addres
                   </View>
                   <Pressable
                     style={styles.ctaEstimateBtn}
-                    onPress={() => triggerStepTransition(2)}>
+                    onPress={() => {
+                      const aiTimeValid = !!(ai && aiDay && selectedTimeSlot && !customerSlotIssue(startsAt, timePickerMinutes, bookingClock));
+                      const aiAddressReady = !!(ai && selectedAddressId);
+                      if (aiAddressReady && aiTimeValid) {
+                        if (validateBookingTiming()) triggerStepTransition(4);
+                        else triggerStepTransition(3);
+                      } else if (aiAddressReady) {
+                        triggerStepTransition(3);
+                      } else {
+                        triggerStepTransition(2);
+                      }
+                    }}>
                     <LinearGradient colors={BrandColors.primaryGradient} style={styles.gradientBtn}>
-                      <Text style={styles.ctaPrimaryText}>Tiếp tục (Địa chỉ) ›</Text>
+                      <Text style={styles.ctaPrimaryText}>
+                        {ai && selectedAddressId && aiDay && selectedTimeSlot && !customerSlotIssue(startsAt, timePickerMinutes, bookingClock)
+                          ? 'Tiếp tục (Xem tóm tắt) ›'
+                          : ai && selectedAddressId
+                            ? 'Tiếp tục (Chọn ngày & giờ) ›'
+                            : 'Tiếp tục (Địa chỉ) ›'}
+                      </Text>
                     </LinearGradient>
                   </Pressable>
                 </SafeAreaView>
@@ -2195,9 +2242,25 @@ function ConnectedNewBooking({ catalog, addresses, retryBooking, aiDraft, addres
                 <SafeAreaView style={styles.bottomBar} edges={['bottom']}>
                   <Pressable
                     style={styles.ctaPrimaryBtn}
-                    onPress={() => selectedAddressId ? triggerStepTransition(3) : Alert.alert('Chọn địa chỉ', 'Bạn hãy chọn địa chỉ làm việc để tiếp tục.')}>
+                    onPress={() => {
+                      if (!selectedAddressId) {
+                        Alert.alert('Chọn địa chỉ', 'Bạn hãy chọn địa chỉ làm việc để tiếp tục.');
+                        return;
+                      }
+                      const aiTimeValid = !!(ai && aiDay && selectedTimeSlot && !customerSlotIssue(startsAt, timePickerMinutes, bookingClock));
+                      if (aiTimeValid) {
+                        if (validateBookingTiming()) triggerStepTransition(4);
+                        else triggerStepTransition(3);
+                      } else {
+                        triggerStepTransition(3);
+                      }
+                    }}>
                     <LinearGradient colors={BrandColors.primaryGradient} style={styles.gradientBtn}>
-                      <Text style={styles.ctaPrimaryText}>Tiếp tục (Chọn ngày & giờ)</Text>
+                      <Text style={styles.ctaPrimaryText}>
+                        {ai && aiDay && selectedTimeSlot && !customerSlotIssue(startsAt, timePickerMinutes, bookingClock)
+                          ? 'Tiếp tục (Xem tóm tắt)'
+                          : 'Tiếp tục (Chọn ngày & giờ)'}
+                      </Text>
                     </LinearGradient>
                   </Pressable>
                 </SafeAreaView>
@@ -2345,11 +2408,17 @@ function ConnectedNewBooking({ catalog, addresses, retryBooking, aiDraft, addres
                       <Text style={styles.summaryInfoText}>
                         {selectedDateStr} lúc {selectedTimeSlot} ({selectedPackage.durationHours} giờ)
                       </Text>
+                      <Pressable hitSlop={8} onPress={() => triggerStepTransition(3)}>
+                        <Text style={{ color: BrandColors.primary, fontSize: 13, fontWeight: '700' }}>Đổi</Text>
+                      </Pressable>
                     </View>
                     <View style={styles.summaryDivider} />
                     <View style={styles.summaryInfoRow}>
                       <IconSymbol name="location" size={18} color={BrandColors.primary} />
                       <Text style={styles.summaryInfoText}>{selectedAddress.fullAddress}</Text>
+                      <Pressable hitSlop={8} onPress={() => triggerStepTransition(2)}>
+                        <Text style={{ color: BrandColors.primary, fontSize: 13, fontWeight: '700' }}>Đổi</Text>
+                      </Pressable>
                     </View>
                   </View>
 

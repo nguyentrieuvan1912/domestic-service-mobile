@@ -15,6 +15,7 @@ export default function ChangePasswordScreen() {
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [visibleFields, setVisibleFields] = useState<Record<string, boolean>>({});
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState('');
@@ -70,23 +71,37 @@ export default function ChangePasswordScreen() {
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           {saved ? (
             <Text accessibilityLiveRegion="polite" style={[styles.label, { color: colors.accentText }]}>Đã đổi mật khẩu thành công.</Text>
-          ) : fields.map(field => (
-            <View key={field.label} style={styles.field}>
-              <Text style={[styles.label, { color: colors.text }]}>{field.label}</Text>
-              <TextInput
-                accessibilityLabel={field.label}
-                autoComplete={field.autoComplete}
-                autoCapitalize="none"
-                autoCorrect={false}
-                secureTextEntry
-                editable={!saving}
-                maxLength={72}
-                value={field.value}
-                onChangeText={value => { field.setValue(value); setError(''); }}
-                style={[styles.input, { color: colors.text, borderColor: colors.border }]}
-              />
-            </View>
-          ))}
+          ) : fields.map(field => {
+            const visible = Boolean(visibleFields[field.label]);
+            return (
+              <View key={field.label} style={styles.field}>
+                <Text style={[styles.label, { color: colors.text }]}>{field.label}</Text>
+                <View style={[styles.inputWrap, { borderColor: colors.border }]}>
+                  <TextInput
+                    accessibilityLabel={field.label}
+                    autoComplete={field.autoComplete}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    secureTextEntry={!visible}
+                    editable={!saving}
+                    maxLength={72}
+                    value={field.value}
+                    onChangeText={value => { field.setValue(value); setError(''); }}
+                    style={[styles.input, { color: colors.text }]}
+                  />
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={visible ? `Ẩn ${field.label.toLowerCase()}` : `Hiện ${field.label.toLowerCase()}`}
+                    hitSlop={8}
+                    disabled={saving}
+                    onPress={() => setVisibleFields(prev => ({ ...prev, [field.label]: !prev[field.label] }))}
+                    style={styles.eyeButton}>
+                    <IconSymbol name={visible ? 'eyeOff' : 'eye'} size={18} color={colors.textSecondary} />
+                  </Pressable>
+                </View>
+              </View>
+            );
+          })}
           {!!error && <Text accessibilityLiveRegion="polite" style={{ color: colors.dangerText }}>{error}</Text>}
           <Pressable
             accessibilityRole="button"
@@ -108,7 +123,9 @@ const styles = StyleSheet.create({
   content: { padding: Spacing.four, gap: Spacing.four },
   field: { gap: Spacing.two },
   label: { fontSize: 15, fontWeight: '600' },
-  input: { minHeight: 48, borderWidth: 1, borderRadius: BorderRadius.md, paddingHorizontal: Spacing.three, fontSize: 16 },
+  inputWrap: { minHeight: 48, flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: BorderRadius.md, paddingLeft: Spacing.three, paddingRight: Spacing.two },
+  input: { flex: 1, minHeight: 46, fontSize: 16 },
+  eyeButton: { padding: 6, alignItems: 'center', justifyContent: 'center' },
   button: { minHeight: 48, borderRadius: BorderRadius.md, alignItems: 'center', justifyContent: 'center' },
   buttonText: { color: '#fff', fontSize: 16, fontWeight: '700' },
 });

@@ -2,8 +2,7 @@ import { BookingComplaintPanel } from '@/components/booking/BookingComplaintPane
 import { needsStaffResponse } from '@/utils/staff-response';
 import { bookingTravelStatus } from '@/utils/booking-travel-status';
 import { remoteImageSource } from '@/utils/image-source';
-import { BookingChatLink } from '@/components/common/BookingChatLink';
-import { BookingCallButton } from '@/components/common/BookingCallButton';
+import { BookingContactActions } from '@/components/common/BookingContactActions';
 import { canCallBooking } from '@/api/bookingCalls';
 import React, { useState } from 'react';
 import {
@@ -15,7 +14,6 @@ import {
   Image,
   Alert,
   ActivityIndicator,
-  Modal,
 } from 'react-native';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -26,7 +24,7 @@ import { RatingStars } from '@/components/common/RatingStars';
 import { PriceSummary } from '@/components/common/PriceSummary';
 import { formatVND } from '@/components/common/Badge';
 import { CustomerBookings, ConnectedBooking, bookingServiceView } from '@/data/connectedBookings';
-import { useBookingDetail, StoredInvoice } from '@/hooks/use-booking-detail';
+import { useBookingDetail } from '@/hooks/use-booking-detail';
 import type { Staff } from '@/types/user';
 
 export default function BookingDetailScreen() {
@@ -41,12 +39,11 @@ export default function BookingDetailScreen() {
     </View>
   </SafeAreaView>;
   if(needsStaffResponse(data.booking)) return <Redirect href={{pathname:'/booking/waiting',params:{id:data.booking.id}}} />;
-  return <BookingDetailContent initial={data.booking} staff={data.staff} invoice={data.invoice} invoiceLoading={data.invoiceLoading} invoiceError={data.invoiceError} refreshError={data.refreshError} retry={data.retry} />;
+  return <BookingDetailContent initial={data.booking} staff={data.staff} refreshError={data.refreshError} retry={data.retry} />;
 }
-function BookingDetailContent({ initial, staff, invoice, invoiceLoading, invoiceError, refreshError, retry }: { initial: ConnectedBooking; staff?: Staff; invoice?: StoredInvoice; invoiceLoading?: boolean; invoiceError?: string; refreshError?: string; retry: () => void }) {
+function BookingDetailContent({ initial, staff, refreshError, retry }: { initial: ConnectedBooking; staff?: Staff; refreshError?: string; retry: () => void }) {
   const router = useRouter(); const [booking, setBooking] = useState(initial);
   React.useEffect(() => setBooking(initial), [initial]);
-  const [showInvoiceModal, setShowInvoiceModal] = useState(false);
   const service = bookingServiceView(booking);
   const isCompleted = booking.status === 'COMPLETED';
   const travel = bookingTravelStatus(booking);
@@ -82,11 +79,7 @@ function BookingDetailContent({ initial, staff, invoice, invoiceLoading, invoice
           <IconSymbol name="back" size={20} color={BrandColors.gray800} />
         </Pressable>
         <Text style={styles.headerTitle}>Chi tiết đơn hàng</Text>
-        <Pressable
-          style={styles.invoiceBtn}
-          onPress={() => invoice ? setShowInvoiceModal(true) : invoiceLoading ? Alert.alert('Đang tải hóa đơn', 'Thông tin hóa đơn đang được tải từ hệ thống.') : invoiceError ? Alert.alert('Chưa tải được hóa đơn', invoiceError, [{text:'Đóng'}, {text:'Tải lại', onPress:retry}]) : Alert.alert('Chưa có hóa đơn', 'Hóa đơn được phát hành sau khi có kết quả cuối cùng và quyết toán đơn hàng.')}>
-          <Text style={styles.invoiceBtnText}>🧾 Hóa đơn</Text>
-        </Pressable>
+        <View style={{ width: 36 }} />
       </View>
 
       <ScrollView
@@ -189,14 +182,11 @@ function BookingDetailContent({ initial, staff, invoice, invoiceLoading, invoice
                 <RatingStars rating={staff.rating} size={12} reviewCount={staff.reviewCount} />
                 <Text style={styles.staffExp}>{staff.experienceYears} năm kinh nghiệm</Text>
               </View>
-            </View>
-
-            <View style={styles.staffContactRow}>
-              <BookingCallButton bookingId={booking.id} staffId={staff.id}
-                disabled={!canCallBooking(booking.status) || !booking.assignments.some(item => item.staffId === staff.id && item.status === 'ACCEPTED')}
-                style={[styles.contactBtn, styles.contactBtnCall]} textStyle={styles.contactBtnCallText} />
-              <BookingChatLink bookingId={booking.id} staffId={staff?.id}
-                style={[styles.contactBtn, styles.contactBtnPrimary]} textStyle={styles.contactBtnTextPrimary} label="💬 Nhắn tin" />
+              <BookingContactActions
+                bookingId={booking.id}
+                staffId={staff.id}
+                callDisabled={!canCallBooking(booking.status) || !booking.assignments.some(item => item.staffId === staff.id && item.status === 'ACCEPTED')}
+              />
             </View>
           </View>
         )}
@@ -315,68 +305,6 @@ function BookingDetailContent({ initial, staff, invoice, invoiceLoading, invoice
 
         <View style={{ height: 40 }} />
       </ScrollView>
-
-      {/* VAT / PAYMENT INVOICE MODAL */}
-      <Modal
-        visible={showInvoiceModal}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setShowInvoiceModal(false)}>
-        <View style={styles.modalOverlay}>
-          <View style={styles.invoiceModalBox}>
-            <View style={styles.invoiceModalHeader}>
-              <Text style={styles.invoiceModalTitle}>Hóa đơn dịch vụ điện tử</Text>
-              <Pressable onPress={() => setShowInvoiceModal(false)}>
-                <IconSymbol name="close" size={20} color={BrandColors.gray800} />
-              </Pressable>
-            </View>
-
-            <ScrollView style={{ maxHeight: 400 }}>
-              <Text style={styles.invCode}>Số hóa đơn: {invoice?.invoiceNumber || ''}</Text>
-              <Text style={styles.invDate}>Ngày lập: {invoice?.issuedAt ? new Date(invoice.issuedAt).toLocaleDateString('vi-VN') : ''}</Text>
-
-              <View style={styles.invDivider} />
-
-              <Text style={styles.invCompany}>ĐƠN VỊ CUNG CẤP: HOMECARE PLATFORM</Text>
-              <Text style={styles.invSub}>Chứng từ quyết toán dịch vụ</Text>
-              <Text style={styles.invSub}>Dịch vụ: {service?.name}</Text>
-
-              <View style={styles.invDivider} />
-
-              <View style={styles.invRow}>
-                <Text style={styles.invItem}>Giá dịch vụ</Text>
-                <Text style={styles.invVal}>{formatVND(booking.packagePrice)}</Text>
-              </View>
-              {booking.addOnsTotal > 0 && (
-                <View style={styles.invRow}>
-                  <Text style={styles.invItem}>Dịch vụ thêm</Text>
-                  <Text style={styles.invVal}>{formatVND(booking.addOnsTotal)}</Text>
-                </View>
-              )}
-              {booking.discountAmount > 0 && (
-                <View style={styles.invRow}>
-                  <Text style={[styles.invItem, { color: '#059669' }]}>Chiết khấu khuyến mãi</Text>
-                  <Text style={[styles.invVal, { color: '#059669' }]}>-{formatVND(booking.discountAmount)}</Text>
-                </View>
-              )}
-
-              <View style={styles.invDivider} />
-
-              <View style={styles.invRow}>
-                <Text style={styles.invTotalLabel}>Tổng thanh toán:</Text>
-                <Text style={styles.invTotalVal}>{formatVND(booking.totalAmount)}</Text>
-              </View>
-              <Text style={styles.invPaidStatus}>Trạng thái: {invoice?.status}</Text>
-            </ScrollView>
-
-            <Pressable
-              style={styles.closeInvoiceBtn}
-              onPress={() => setShowInvoiceModal(false)}>
-              <Text style={styles.closeInvoiceText}>Đóng hóa đơn</Text>
-            </Pressable>
-          </View>
-        </View>
-      </Modal>
     </SafeAreaView>
   );
 }

@@ -13,6 +13,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useAppTheme } from '@/context/ThemeContext';
 import { StaffCapabilitySection } from '@/components/staff/StaffCapabilitySection';
 import { EmptyState } from '@/components/common/EmptyState';
+import { ReviewPhotoStrip } from '@/components/common/ReviewPhotoStrip';
 
 type DetailSection = 'badges' | 'skills' | 'reviews';
 
@@ -78,6 +79,7 @@ export default function StaffAccountDetailsScreen() {
               <Text style={styles.rating}>{'★'.repeat(review.rating)}<Text style={[styles.emptyStars, { color: colors.border }]}>{'★'.repeat(5 - review.rating)}</Text></Text>
             </View>
             <Text style={[styles.reviewComment, { color: colors.textSecondary }]}>{review.comment}</Text>
+            <ReviewPhotoStrip images={review.images} size={60} />
           </View>)}
         </View>}
       </ScrollView>

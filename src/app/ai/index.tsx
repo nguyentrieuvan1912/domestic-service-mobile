@@ -39,6 +39,12 @@ const QUICK_PROMPTS = [
   'Chính sách bảo hiểm hư hại của CleanMaster',
 ];
 
+function formatDraftStartsAt(raw?: string) {
+  if (!raw) return '';
+  const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2})/);
+  return match ? `${match[4]} · ${match[3]}/${match[2]}/${match[1]}` : raw;
+}
+
 function DraftCard({ draft, expanded, onToggle, onConfirm }: {
   draft: AiBookingDraft;
   expanded: boolean;
@@ -47,6 +53,16 @@ function DraftCard({ draft, expanded, onToggle, onConfirm }: {
 }) {
   const name = draft.choices?.service?.name || 'Dịch vụ không còn khả dụng';
   const pack = draft.choices?.packages?.find(item => item.id === draft.data.packageId);
+  const address = draft.choices?.addresses?.find(item => item.id === draft.data.addressId);
+  const addressLabel = address ? [address.title, address.fullAddress].filter(Boolean).join(' · ') : '';
+  const timeLabel = formatDraftStartsAt(draft.data.startsAt);
+  const footerNote = timeLabel && addressLabel
+    ? 'Đã lưu ngày giờ và địa chỉ. Bấm Xác nhận để kiểm tra và đặt đơn.'
+    : timeLabel
+      ? 'Đã lưu ngày giờ. Bấm Xác nhận để chọn địa chỉ và hoàn tất.'
+      : addressLabel
+        ? 'Đã lưu địa chỉ. Bấm Xác nhận để chọn ngày giờ và hoàn tất.'
+        : 'Kiểm tra thông tin, chọn ngày giờ và địa chỉ ở bước tiếp theo.';
   return (
     <View style={[styles.draftCard, expanded && styles.draftCardExpanded]}>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={onToggle} style={styles.draftHeader}>
@@ -63,9 +79,11 @@ function DraftCard({ draft, expanded, onToggle, onConfirm }: {
             draft.data.requiredStaffCount && draft.data.requiredStaffCount + ' nhân viên',
             'Chờ nhân viên nhận đơn sau khi đặt',
           ].filter(Boolean).join(' · ')}</Text>
+          {!!timeLabel && <Text style={styles.draftText}>Thời gian: {timeLabel}</Text>}
+          {!!addressLabel && <Text style={styles.draftText}>Địa chỉ: {addressLabel}</Text>}
           <ServiceAnswersSummary fields={draft.choices?.requirements || []} values={draft.data.answers || {}} />
           {draft.choices?.service?.name && <>
-            <Text style={styles.draftText}>Kiểm tra thông tin, chọn ngày giờ và địa chỉ ở bước tiếp theo.</Text>
+            <Text style={styles.draftText}>{footerNote}</Text>
             <Pressable accessibilityRole="button" accessibilityLabel={'Xác nhận ' + name} style={styles.draftConfirm} onPress={onConfirm}>
               <Text style={styles.draftConfirmText}>Xác nhận</Text>
             </Pressable>

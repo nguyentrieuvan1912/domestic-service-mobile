@@ -24,7 +24,7 @@ let revision = 0, owner = '', loaded = false, failure = '', loading: Promise<voi
 let assignments: AcceptedAssignment[] = [], matchItems: MatchItem[] = [];
 let records: StaffCapabilityRecord[] = [], restrictions: CapabilityRestrictionRecord[] = [];
 let banks: Bank[] = [];
-let reviews: { id: string; customerName: string; customerAvatar: string; rating: number; comment: string; createdAt: string; tags: string[] }[] = [];
+let reviews: { id: string; customerName: string; customerAvatar: string; rating: number; comment: string; createdAt: string; tags: string[]; images?: string[] }[] = [];
 let balance: StaffWalletBalance = { available: 0, pending: 0, totalEarned: 0, withdrawn: 0 };
 let transactions: StaffWalletTransaction[] = [];
 let withdrawals: WalletResponse['withdrawals'] = [];
@@ -159,9 +159,9 @@ async function refreshReviews() {
   if (reviewsRefresh) return reviewsRefresh;
   const sequence = ++reviewsRequest;
   const task = (async () => {
-    const raw = await operationRequest<{ id: number; customerId: number; rating: number; comment: string; createdAt: string; tags: string[] }[]>('booking', '/reviews', 'GET');
+    const raw = await operationRequest<{ id: number; customerId: number; rating: number; comment: string; createdAt: string; tags: string[]; images?: string[] }[]>('booking', '/reviews', 'GET');
     if (active.token !== operationSession()?.token || sequence !== reviewsRequest) return;
-    const next = reuseSnapshot(reviews, raw.map(item => ({ ...item, id: String(item.id), customerName: 'Khách hàng #' + item.customerId, customerAvatar: '', tags: item.tags || [] })));
+    const next = reuseSnapshot(reviews, raw.map(item => ({ ...item, id: String(item.id), customerName: 'Khách hàng #' + item.customerId, customerAvatar: '', tags: item.tags || [], images: Array.isArray(item.images) ? item.images : [] })));
     if (next !== reviews) { reviews = next; notify(); }
   })();
   reviewsRefresh = task;

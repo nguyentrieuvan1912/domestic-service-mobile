@@ -99,8 +99,24 @@ export function StaffTopupPanel({ visible, onClose, onCredited, audience = 'staf
         {!selected && <View style={s.card}>
 
     {!capabilities?.topupEnabled && <Text style={[s.note, { color: colors.textSecondary }]}>{capabilities?.message || 'Đang kiểm tra kết nối thanh toán…'}</Text>}
-    <Text style={[s.note, { color: colors.textSecondary }]}>Chọn số tiền cần nạp. Ví được cập nhật sau khi xác minh chuyển khoản; tiền nạp không tính vào thu nhập ca làm.</Text>
-    <TextInput accessibilityLabel="Số tiền nạp" keyboardType="number-pad" value={amount} editable={!busy} onChangeText={value => setAmount(value.replace(/\D/g, ''))} style={s.input} />
+    <Text style={[s.note, { color: colors.textSecondary }]}>
+      {audience === 'customer'
+        ? 'Chọn số tiền cần nạp. Số dư ví được cập nhật sau khi xác minh chuyển khoản.'
+        : 'Chọn số tiền cần nạp. Ví được cập nhật sau khi xác minh chuyển khoản; tiền nạp không tính vào thu nhập ca làm.'}
+    </Text>
+    <View style={s.inputWrap}>
+      <TextInput
+        accessibilityLabel="Số tiền nạp"
+        keyboardType="number-pad"
+        value={amount.replace(/\B(?=(\d{3})+(?!\d))/g, '.')}
+        editable={!busy}
+        onChangeText={value => setAmount(value.replace(/\D/g, '').replace(/^0+(?=\d)/, ''))}
+        placeholder="Nhập số tiền"
+        placeholderTextColor="#94A3B8"
+        style={s.input}
+      />
+      <Text style={s.currency}>đ</Text>
+    </View>
     <View style={s.wrap}>{[10000, 50000, 100000].map(value => <Pressable key={value} disabled={busy} onPress={() => setAmount(String(value))} style={s.chip}><Text style={s.link}>{money(value)}</Text></Pressable>)}</View>
     <Pressable accessibilityRole="button" disabled={busy || !capabilities?.topupEnabled} onPress={() => create()} style={[s.button, (!capabilities?.topupEnabled || busy) && s.disabled]}><Text style={s.white}>{busy ? 'Đang xử lý…' : 'Nạp tiền · Hiện mã QR'}</Text></Pressable>
     {!!error && <Text accessibilityRole="alert" style={[s.error, { color: colors.dangerText }]}>{error}</Text>}
@@ -154,7 +170,9 @@ const s = StyleSheet.create({
   back: { padding: 10 },
   card: { padding: 16, borderRadius: 18, backgroundColor: '#fff', gap: 12, marginBottom: 16, borderWidth: 1, borderColor: '#DCE8E2' },
   title: { color: '#163A2C', fontWeight: '700', fontSize: 15 }, note: { color: '#64748B', fontSize: 12, lineHeight: 19 },
-  input: { borderWidth: 1, borderColor: '#B4CDBF', padding: 13, borderRadius: 12, fontSize: 18, color: '#163A2C' },
+  inputWrap: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: '#B4CDBF', paddingHorizontal: 13, borderRadius: 12, backgroundColor: '#fff' },
+  input: { flex: 1, paddingVertical: 13, fontSize: 18, fontWeight: '700', color: '#163A2C' },
+  currency: { fontSize: 16, fontWeight: '800', color: '#64748B', marginLeft: 8 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 }, chip: { padding: 12, borderRadius: 10, backgroundColor: '#EFF8F3', maxWidth: '100%' },
   link: { fontWeight: '700', fontSize: 13, color: '#00875F' }, button: { backgroundColor: '#00875F', padding: 14, borderRadius: 12, minHeight: 44, justifyContent: 'center' },
   white: { textAlign: 'center', color: '#fff', fontWeight: '700' }, disabled: { opacity: 0.45 }, error: { color: '#B91C1C', fontSize: 13, lineHeight: 20 },

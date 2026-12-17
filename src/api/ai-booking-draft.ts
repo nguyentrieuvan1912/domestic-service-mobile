@@ -19,6 +19,7 @@ export interface AiBookingDraft {
   missingSlots: string[];
   choices: {
     service?: { name?: string; serviceType?: string };
+    addresses?: { id: number; title?: string; fullAddress?: string }[];
     packages: { id: number; name: string }[];
     requirements?: CatalogDetail['requirements'];
   };

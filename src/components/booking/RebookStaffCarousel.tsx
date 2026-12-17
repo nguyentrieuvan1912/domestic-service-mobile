@@ -12,6 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { IconSymbol } from '@/components/common/IconSymbol';
 import { RatingStars } from '@/components/common/RatingStars';
+import { ReviewPhotoStrip } from '@/components/common/ReviewPhotoStrip';
 import { staffView } from '@/hooks/use-booking-detail';
 import { usePublicBookingResource } from '@/hooks/use-public-booking-resource';
 import type { Staff } from '@/types/user';
@@ -33,6 +34,7 @@ interface StaffReview {
   id: number;
   rating: number;
   comment: string;
+  images?: string[];
   createdAt: string;
 }
 
@@ -336,6 +338,7 @@ export function RebookStaffCarousel({
                         {!!review.comment && (
                           <Text style={styles.reviewComment}>{review.comment}</Text>
                         )}
+                        <ReviewPhotoStrip images={review.images} size={56} />
                       </View>
                     ))
                   )}

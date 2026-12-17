@@ -5,11 +5,11 @@ import { operationRequest, operationSession } from '@/api/operations';
 import { BrandColors } from '@/constants/theme';
 
 type Bank = { bin: string; shortName: string; name: string };
-type Options = { minimum: number; maximum: number; banks: Bank[]; lookupAvailable: boolean };
+type Options = { minimum: number; maximum: number; banks: Bank[]; lookupAvailable: boolean; automatic?: boolean; requiresAdminApproval?: boolean; message?: string };
 type Proof = { id: number; accountHolder: string };
 type Withdrawal = {
   id: number; amount: number; status: string; accountHolder: string; accountLast4: string;
-  payoutMessage?: string; rejectionReason?: string;
+  automaticRequested?: boolean; payoutStatus?: string; payoutMessage?: string; rejectionReason?: string;
 };
 const path = '/customer/me/withdrawals';
 const money = (amount: number) => amount.toLocaleString('vi-VN') + 'đ';
@@ -83,12 +83,14 @@ export function CustomerWithdrawalPanel({ available, onClose, onChange }: {
       throw new Error(`Nhập số tiền từ ${money(options.minimum)} đến ${money(options.maximum)}.`);
     if (request.current?.amount !== value || request.current.proof !== proof.id)
       request.current = { amount: value, proof: proof.id, key: 'customer-withdraw-' + Date.now() + '-' + Math.random().toString(36).slice(2) };
-    const result = await operationRequest<{ id: number }>('finance', path, 'POST', { amount: value, bankProofId: proof.id, requestKey: request.current.key });
+    const result = await operationRequest<{ id: number; status?: string; automatic?: boolean }>('finance', path, 'POST', { amount: value, bankProofId: proof.id, requestKey: request.current.key });
     if (!current()) return;
     request.current = null;
     setAmount('');
     setProof(null);
-    setMessage(`Đã lưu yêu cầu #${result.id}. Bạn có thể theo dõi trạng thái bên dưới.`);
+    setMessage(result.automatic || options.automatic
+      ? `Đã tạo lệnh rút tự động #${result.id}. Hệ thống đang kiểm tra và chuyển tiền qua payOS.`
+      : `Đã lưu yêu cầu #${result.id}. Bạn có thể theo dõi trạng thái bên dưới.`);
     await refreshAfterSave();
   });
   const cancel = (id: number) => run(async () => {
@@ -103,7 +105,9 @@ export function CustomerWithdrawalPanel({ available, onClose, onChange }: {
         <View style={styles.row}><Text style={styles.title}>Rút tiền về ngân hàng</Text>
           <Pressable accessibilityRole="button" onPress={onClose}><Text style={styles.link}>Đóng</Text></Pressable>
         </View>
-        <Text style={styles.hint}>Số dư khả dụng {money(available)}. Yêu cầu cần được duyệt trước khi chuyển tiền.</Text>
+        <Text style={styles.hint}>
+          Số dư khả dụng {money(available)}. {options?.message || 'Yêu cầu rút được kiểm tra và chuyển tiền tự động qua payOS.'}
+        </Text>
         {options && <>
           <Text style={styles.heading}>Ngân hàng nhận</Text>
           <ScrollView horizontal keyboardShouldPersistTaps="handled" contentContainerStyle={styles.banks}>
@@ -119,7 +123,7 @@ export function CustomerWithdrawalPanel({ available, onClose, onChange }: {
           <TextInput accessibilityLabel="Số tiền cần rút" placeholder={`Số tiền từ ${money(options.minimum)}`} keyboardType="number-pad"
             editable={!busy} value={amount} maxLength={12} onChangeText={text => setAmount(text.replace(/\D/g, ''))} style={styles.input} />
           <Pressable accessibilityRole="button" disabled={busy || !proof || !amount} onPress={() => void submit()} style={[styles.action, (busy || !proof || !amount) && styles.disabled]}>
-            <Text style={styles.actionText}>{busy ? 'Đang xử lý…' : 'Gửi yêu cầu rút tiền'}</Text>
+            <Text style={styles.actionText}>{busy ? 'Đang xử lý…' : options.automatic ? 'Rút tiền tự động' : 'Gửi yêu cầu rút tiền'}</Text>
           </Pressable>
         </>}
         {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
@@ -130,7 +134,7 @@ export function CustomerWithdrawalPanel({ available, onClose, onChange }: {
             <Text style={styles.hint}>{statusLabels[item.status] || item.status}</Text></View>
           <Text style={styles.hint}>{item.accountHolder} · ••••{item.accountLast4}</Text>
           {!!(item.payoutMessage || item.rejectionReason) && <Text style={styles.hint}>{item.payoutMessage || item.rejectionReason}</Text>}
-          {item.status === 'PENDING' && <Pressable accessibilityRole="button" disabled={busy} onPress={() => void cancel(item.id)}><Text style={styles.error}>Hủy yêu cầu</Text></Pressable>}
+          {(item.status === 'PENDING' || (item.status === 'APPROVED' && item.automaticRequested && !item.payoutStatus)) && <Pressable accessibilityRole="button" disabled={busy} onPress={() => void cancel(item.id)}><Text style={styles.error}>Hủy yêu cầu</Text></Pressable>}
         </View>)}
       </ScrollView>
     </SafeAreaView>
